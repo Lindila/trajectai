@@ -13,9 +13,9 @@ Depuis le trajet, le partage ouvre le menu de partage du navigateur, ou copie le
 > **Le citoyen liste, l'IA optimise, la ville informe, l'usager contrôle.**
 > Projet DataCity EFREI — thématique **MOVECITY** : « Une ville qui fluidifie les mobilités quotidiennes ».
 
-TrajectAI permet à un actif ou un parent de saisir 2 à 6 démarches de sa journée et d'obtenir en quelques secondes **l'ordre de passage optimal, expliqué**, selon la priorité choisie (temps, argent ou CO₂), **sans qu'aucun trajet ne soit conservé**. Un assistant IA vocal, Traject, répond aux questions et annonce chaque arrivée.
+TrajectAI permet de saisir 2 à 8 étapes et de comparer plusieurs ordres de passage selon la priorité choisie (temps, argent ou CO₂). Milo, l'assistant vocal, répond aux questions et accompagne le trajet. L'historique des trajets n'est pas conservé sur les serveurs ; un historique local est facultatif.
 
-🌐 **En ligne : https://trajectai-paris.vercel.app**
+🌐 **En ligne : https://trajectai-partage.vercel.app**
 
 📄 Documentation d'architecture complète : `livrables/TrajectAI_Documentation_Architecture_J4.docx`
 
@@ -64,7 +64,7 @@ Alternative 100 % locale : installez [Ollama](https://ollama.com), lancez `ollam
 | Page | Rôle |
 |---|---|
 | `/` | Page d'accueil (landing) : proposition de valeur, principe, confiance |
-| `/planifier` | **Lister** : départ, 2 à 6 arrêts (type détecté automatiquement), contraintes horaires, mode, priorité. Bouton « Essayer un exemple » pour la démo |
+| `/planifier` | **Lister** : départ, 2 à 8 arrêts (type détecté automatiquement), contraintes horaires, mode, priorité. Bouton « Essayer un exemple » pour la démo |
 | `/trajet` | **Optimiser / Informer / Contrôler** : carte, temps-coût-CO₂, gain vs l'ordre saisi, explication par étape, réorganisation manuelle, changement de priorité ou de mode instantané, comparaison des 4 modes, conseil d'heure de départ, **guidage vocal** avec détection d'arrivée (GPS local ou simulation de démo), bouton « Effacer ce trajet » |
 | `/mes-trajets` | **Historique** (facultatif, stocké uniquement dans le navigateur) : récents, favoris, « Relancer pour aujourd'hui », économies du mois |
 | `/ville` | **Dashboard « La mobilité de ma ville »** : trafic par heure et par jour, heatmap de saturation, CO₂ par mode, Vélib' en temps réel (+ tableaux de données accessibles) |
@@ -72,17 +72,17 @@ Alternative 100 % locale : installez [Ollama](https://ollama.com), lancez `ollam
 | `/connexion`, `/compte` | Inscription/connexion, préférences, lieux favoris (opt-in), export JSON, suppression du compte |
 | Recherche de lieu | Tri **à proximité** du départ, adresses récentes, bouton caméra **« Où suis-je ? »** (vision IA open source Qwen) |
 | Mon trajet | **Météo** heure par heure (Open-Meteo) et mode conseillé ; **liste de courses** qui ajuste le temps au supermarché |
-| Orbe ronde en bas à droite | **Traject en mode vocal** : on parle directement, on peut **dicter sa journée** (l'IA crée les étapes et calcule) |
-| Bulle en bas à droite | **Traject**, l'assistant IA : texte ou voix, répond à voix haute, peut changer la priorité/le mode, lancer le guidage, passer à l'étape suivante |
+| Orbe ronde en bas à droite | **Milo en mode vocal** : on parle directement, on peut **dicter sa journée** (l'IA crée les étapes et calcule) |
+| Bulle en bas à droite | **Milo**, l'assistant IA : texte ou voix, répond à voix haute, peut changer la priorité/le mode, lancer le guidage, passer à l'étape suivante |
 
 ### Scénario de démonstration pour le jury
 
-1. `/planifier` → **Essayer un exemple** (journée type dans le 11e : école avant 8h30, mairie, Monoprix, point relais, salle de sport).
-2. **Optimiser mon trajet** → montrer le gain (« −20 min ») et les explications (« ~14 min de file évitées »).
+1. `/planifier` → **Essayer un exemple** : tournée fictive de Karim, technicien de maintenance, sur des adresses publiques à Paris.
+2. **Optimiser mon trajet** → comparer les modes, les options et les explications ; les gains sont des estimations.
 3. Changer la priorité en **Polluer moins**, puis déplacer une étape avec les flèches : l'usager garde le contrôle.
-4. Ouvrir Traject et demander au micro : « Pourquoi cet ordre ? », puis « C'est parti ».
+4. Ouvrir Milo et demander au micro : « Pourquoi cet ordre ? », puis « C'est parti ».
 5. **Simuler le trajet (démo)** : la voix annonce chaque arrivée.
-6. `/ville` pour les données ouvertes, puis **Effacer ce trajet** pour prouver le zéro historique.
+6. `/ville` pour les données ouvertes, puis **Effacer ce trajet** pour supprimer le trajet en cours.
 
 ---
 
@@ -118,7 +118,7 @@ Navigateur ──► API Node (sans état) ──► OSRM (itinéraires), Photon
 Conformément au MVP, l'IA est un **algorithme d'optimisation explicable**, pas une boîte noire :
 
 1. Matrice des temps et distances entre tous les points (OSRM / OpenStreetMap) pour chaque mode.
-2. Pour chacun des ordres possibles (jusqu'à 6! = 720), simulation de la journée minute par minute : trajet ajusté par le **taux d'occupation réel des routes** à l'heure concernée, attente d'ouverture, **file d'attente selon l'affluence horaire** du lieu, durée sur place, contraintes « avant / pas avant ».
+2. Pour chacun des ordres possibles (jusqu'à 8! = 40 320), simulation de la journée : trajet ajusté à partir des données de trafic disponibles, attente d'ouverture, **file d'attente estimée** selon des profils horaires, durée sur place, contraintes « avant / pas avant ».
 3. Score selon la priorité : `temps + coût + CO₂` pondérés, avec forte pénalité si une contrainte ou un horaire d'ouverture n'est pas respecté.
 4. Génération d'explications chiffrées pour chaque étape, du gain par rapport à l'ordre saisi, et d'un conseil d'heure de départ.
 
