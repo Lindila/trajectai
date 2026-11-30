@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { CATEGORIES, MODES, toMin } from '../lib/profiles.js';
-import { routeGeometry, travelMatrix } from '../lib/routing.js';
-import { departureTip, evaluate, explain, gainsBetween, makeTrafficFactor, optimize } from '../lib/optimizer.js';
-import { getTraffic } from '../lib/opendata.js';
+import { routeGeometry, transitMatrixFromCar, travelMatrix } from '../lib/routing.js';
+import { departureTip, evaluate, explain, gainsBetween, makeTrafficFactor, optimize, optimizeAlternatives } from '../lib/optimizer.js';
+import { getTrafficForPlanning } from '../lib/opendata.js';
 import { getDayForecast, isRainy, makeWeatherAt } from '../lib/weather.js';
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -53,14 +53,15 @@ optimizeRouter.post('/', async (req, res, next) => {
     const [y, m, d] = date.split('-').map(Number);
     const dayIndex = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // 0 = lundi
 
-    const [traffic, forecast] = await Promise.all([getTraffic(), getDayForecast(input.start.lat, input.start.lon, date)]);
+    const points = [input.start, ...input.stops];
+    const [traffic, forecast, carMatrix, bikeMatrix, walkMatrix] = await Promise.all([
+      getTrafficForPlanning(), getDayForecast(input.start.lat, input.start.lon, date),
+      travelMatrix(points, 'car'), travelMatrix(points, 'bike'), travelMatrix(points, 'walk'),
+    ]);
     const weatherAt = makeWeatherAt(forecast);
     const trafficFactor = makeTrafficFactor(traffic);
-    const points = [input.start, ...input.stops];
     const matrixModes = ['car', 'transit', 'bike', 'walk'];
-    const matrices = Object.fromEntries(
-      await Promise.all(matrixModes.map(async (mode) => [mode, await travelMatrix(points, mode)])),
-    );
+    const matrices = { car: carMatrix, transit: transitMatrixFromCar(carMatrix), bike: bikeMatrix, walk: walkMatrix };
 
     const ctxFor = (mode) => ({
       stops: input.stops,
@@ -78,7 +79,8 @@ optimizeRouter.post('/', async (req, res, next) => {
     const ctx = ctxFor(input.mode);
     const inputOrder = input.stops.map((_, i) => i);
     const baseline = evaluate(inputOrder, ctx);
-    const optimal = optimize(ctx);
+    const alternatives = optimizeAlternatives(ctx);
+    const optimal = alternatives[0];
 
     let plan = optimal;
     let manual = false;
@@ -92,7 +94,7 @@ optimizeRouter.post('/', async (req, res, next) => {
     explain(plan, ctx);
 
     const options = matrixModes.map((mode) => {
-      const best = optimize(ctxFor(mode));
+      const best = mode === input.mode ? optimal : optimize(ctxFor(mode));
       return { mode, label: MODES[mode].label, order: best.order, totals: best.totals, feasible: best.feasible, score: best.score, rainExposedMin: best.rainExposedMin };
     });
     const feasibleOptions = options.filter((o) => o.feasible);
@@ -173,6 +175,7 @@ optimizeRouter.post('/', async (req, res, next) => {
       summary,
       tip: departureTip(plan, ctx),
       options,
+      alternatives: alternatives.map(({ order, totals, feasible, score }) => ({ order, totals, feasible, score })),
       tags,
       weather,
       geometry,

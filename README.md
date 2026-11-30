@@ -1,5 +1,15 @@
 # TrajectAI
 
+## Imports, partage et navigation
+
+La planification accepte une liste d'adresses (une par ligne), un fichier texte ou un fichier iCalendar `.ics` : seuls les événements du jour choisi qui comportent un lieu sont importés. Les événements récurrents d'un fichier `.ics` ne sont pas développés ; vérifiez les horaires et les lieux, en particulier les fuseaux horaires. Les lieux sont recherchés via les services de géocodage du projet. Un fichier importé est une copie ; dans les navigateurs compatibles, « Suivre un fichier » relit un fichier local autorisé toutes les 15 secondes tant que l'onglet reste ouvert.
+
+Pour connecter Google Agenda, activer l'API Google Calendar, créer un identifiant OAuth de type application Web, configurer l'écran de consentement et ajouter les origines JavaScript autorisées (dont localhost et le domaine de production) dans Google Cloud. Définir `VITE_GOOGLE_CLIENT_ID` dans `client/.env` et reconstruire le client. L'accès est en lecture seule au calendrier principal, après consentement ; le jeton est conservé uniquement en mémoire. Les événements ayant un lieu sont actualisés toutes les deux minutes pendant la session, jusqu'à expiration du jeton ou déconnexion. Les utilisateurs doivent vérifier les adresses proposées. Le bouton « Effacer ce trajet » arrête les synchronisations.
+
+Pour Google Sheets, activer également l'API Google Sheets dans le même projet Google Cloud et déclarer l'autorisation `spreadsheets.readonly` sur l'écran de consentement. Dans l'import du planning, coller l'URL du tableau et se connecter au compte Google qui y a accès. La première ligne de l'onglet choisi doit contenir `Date`, `Adresse` (ou `Lieu`) et éventuellement `Heure`. Une ligne par étape : dates `JJ/MM/AAAA` ou `AAAA-MM-JJ`, heures `HH:MM`. Seules les lignes de la date sélectionnée sont importées ; une heure indique une arrivée au plus tard. Le tableau est relu toutes les deux minutes dans l'onglet ouvert, jusqu'à déconnexion ou expiration du jeton. L'autorisation Google permet de lire les feuilles de l'utilisateur, mais l'application ne consulte que le tableau indiqué. En cas de ligne mal formée, la synchronisation s'arrête sans effacer les étapes précédentes. Les adresses sont recherchées par géocodage et doivent être vérifiées.
+
+Depuis le trajet, le partage ouvre le menu de partage du navigateur, ou copie les lieux et horaires dans le presse-papiers. Pour les trajets en voiture, chaque étape peut être ouverte dans Google Maps : le guidage et le trafic en temps réel sont alors fournis par Google, et les coordonnées de la destination lui sont transmises. TrajectAI conserve son propre calcul estimatif.
+
 > **Le citoyen liste, l'IA optimise, la ville informe, l'usager contrôle.**
 > Projet DataCity EFREI — thématique **MOVECITY** : « Une ville qui fluidifie les mobilités quotidiennes ».
 

@@ -27,11 +27,11 @@ export default function WeatherCard({ weather, currentMode, onSwitch, loading })
         {weather.hours.map((h) => {
           const Icon = WEATHER_ICONS[h.icon] || Cloud;
           return (
-            <li key={h.h} className="flex min-w-[52px] flex-col items-center gap-1 rounded-xl bg-canvas px-2 py-2 text-xs" title={`${h.label}, ${h.temp} °C, pluie ${h.pop} %`}>
+            <li key={h.h} className="flex min-w-[52px] flex-col items-center gap-1 rounded-xl bg-canvas px-2 py-2 text-xs" title={`${h.label}, ${h.temp} °C${h.pop >= 60 || h.precip >= 0.3 || ['rain', 'drizzle', 'storm'].includes(h.icon) ? `, pluie ${h.pop} %` : ''}`}>
               <span className="font-semibold text-muted">{h.h}h</span>
               <Icon size={18} className={h.pop >= 50 ? 'text-blue-600' : 'text-cheap-500'} />
               <span className="font-bold">{h.temp}°</span>
-              <span className={`text-[10px] ${h.pop >= 50 ? 'font-bold text-blue-700' : 'text-muted'}`}>{h.pop} %</span>
+              {(h.pop >= 60 || h.precip >= 0.3 || ['rain', 'drizzle', 'storm'].includes(h.icon)) && <span className="text-[10px] font-bold text-blue-700">{h.pop} %</span>}
             </li>
           );
         })}

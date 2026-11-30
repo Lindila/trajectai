@@ -12,22 +12,52 @@ export const DEFAULT_PREFS = {
   favorites: [],
 };
 
+const DEMO_USER = { id: 'demo-local', email: 'karim@exemple.fr', user_metadata: { full_name: 'Karim' } };
+const DEMO_PREFS = {
+  ...DEFAULT_PREFS,
+  default_priority: 'cost',
+  default_mode: 'car',
+  save_favorites: true,
+  favorites: [
+    { name: 'Point de départ', label: '12 place Léon Blum, 75011 Paris', lat: 48.8584927, lon: 2.3795271, category: 'autre' },
+    { name: 'Fournisseur (exemple)', label: '52 rue Rambuteau, 75003 Paris', lat: 48.861602, lon: 2.352202, category: 'autre' },
+    { name: 'Intervention (exemple)', label: '18 rue Faidherbe, 75011 Paris', lat: 48.8515515, lon: 2.3839728, category: 'autre' },
+  ],
+};
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [prefs, setPrefs] = useState(null);
   const [ready, setReady] = useState(!supabase);
+  const [isDemo, setIsDemo] = useState(() => {
+    try { return sessionStorage.getItem('trajectai-demo') === '1'; } catch { return false; }
+  });
 
   useEffect(() => {
     if (!supabase) return undefined;
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
+      if (data.session?.user) {
+        setIsDemo(false);
+        try { sessionStorage.removeItem('trajectai-demo'); } catch { /* stockage indisponible */ }
+      }
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      if (s?.user) {
+        setIsDemo(false);
+        try { sessionStorage.removeItem('trajectai-demo'); } catch { /* stockage indisponible */ }
+      }
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
+    if (isDemo) {
+      setPrefs(DEMO_PREFS);
+      return;
+    }
     if (!supabase || !session?.user) {
       setPrefs(null);
       return;
@@ -42,10 +72,17 @@ export function AuthProvider({ children }) {
         setPrefs(p);
         setVoiceOn(p.voice_enabled);
       });
-  }, [session]);
+  }, [session, isDemo]);
 
   const savePrefs = useCallback(
     async (patch) => {
+      if (isDemo) {
+        const next = { ...(prefs || DEMO_PREFS), ...patch };
+        if (!next.save_favorites) next.favorites = [];
+        setPrefs(next);
+        setVoiceOn(next.voice_enabled);
+        return next;
+      }
       if (!supabase || !session?.user) throw new Error('Connectez-vous pour enregistrer vos préférences.');
       const next = { ...(prefs || DEFAULT_PREFS), ...patch };
       if (!next.save_favorites) next.favorites = [];
@@ -55,12 +92,25 @@ export function AuthProvider({ children }) {
       setVoiceOn(next.voice_enabled);
       return next;
     },
-    [prefs, session],
+    [prefs, session, isDemo],
   );
 
+  const startDemo = useCallback(() => {
+    if (session?.user) return;
+    try { sessionStorage.setItem('trajectai-demo', '1'); } catch { /* mode démo en mémoire */ }
+    setPrefs(DEMO_PREFS);
+    setIsDemo(true);
+  }, [session]);
+
   const signOut = useCallback(async () => {
+    if (isDemo) {
+      try { sessionStorage.removeItem('trajectai-demo'); } catch { /* stockage indisponible */ }
+      setIsDemo(false);
+      setPrefs(null);
+      return;
+    }
     await supabase?.auth.signOut();
-  }, []);
+  }, [isDemo]);
 
   const deleteAccount = useCallback(async () => {
     const { error } = await supabase.rpc('delete_my_account');
@@ -70,7 +120,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ enabled: Boolean(supabase), ready, session, user: session?.user || null, prefs, savePrefs, signOut, deleteAccount }}
+      value={{ enabled: Boolean(supabase), ready, session, user: session?.user || (isDemo ? DEMO_USER : null), isDemo, startDemo, prefs, savePrefs, signOut, deleteAccount }}
     >
       {children}
     </AuthContext.Provider>

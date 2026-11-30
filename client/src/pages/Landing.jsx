@@ -20,16 +20,16 @@ import { useTrip } from '../context/TripContext';
 
 const STEPS = [
   { title: 'Lister', text: "Saisissez vos démarches de la journée, dans n'importe quel ordre." },
-  { title: 'Optimiser', text: "L'IA croise trafic, affluence et horaires pour trouver le meilleur enchaînement." },
+  { title: 'Optimiser', text: 'Milo compare les trajets et tient compte de vos horaires.' },
   { title: 'Informer', text: '« Mairie placée à 15h : 20 min de file évitées. » Chaque choix est expliqué.' },
   { title: 'Contrôler', text: 'Changez votre priorité ou l’ordre à tout moment. Rien n’est conservé.' },
 ];
 
 const PREVIEW = [
-  { n: 1, label: 'École Keller', time: '8h13', note: 'Avant 8h30, comme demandé', color: '#e0508f' },
-  { n: 2, label: 'Monoprix Voltaire', time: '8h31', note: '~12 min de file évitées', color: '#16a34a' },
-  { n: 3, label: 'Point relais', time: '9h06', note: 'Affluence 30 % au lieu de 95 %', color: '#f59e0b' },
-  { n: 4, label: 'Mairie du 11e', time: '9h31', note: 'Avant le rush de midi', color: '#7c5cf0' },
+  { n: 1, label: 'Première intervention', note: '8 rue du Général Renault, Paris 11e', color: '#e0508f' },
+  { n: 2, label: 'Fournisseur', note: '52 rue Rambuteau, Paris 3e', color: '#16a34a' },
+  { n: 3, label: 'Deuxième intervention', note: '20 bis avenue Parmentier, Paris 11e', color: '#f59e0b' },
+  { n: 4, label: 'Autres interventions', note: 'Trois rendez-vous à organiser', color: '#7c5cf0' },
 ];
 
 export default function Landing() {
@@ -43,13 +43,13 @@ export default function Landing() {
           <div className="animate-fade-up">
             <p className="text-sm font-bold tracking-wider text-brand-700 uppercase">Paris · Mobilité du quotidien</p>
             <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-              L'IA organise vos trajets,
+              Milo organise vos trajets,
               <br />
               <span className="text-brand-500">vous choisissez</span> votre priorité.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
               École, travail, mairie, courses, colis… Listez vos étapes : TrajectAI trouve l'ordre qui vous fait gagner du temps, de l'argent ou du CO₂, et vous
-              explique pourquoi. <strong className="text-ink">Sans jamais garder vos trajets.</strong>
+              explique pourquoi. <strong className="text-ink">Sans historique sur nos serveurs.</strong>
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link to="/planifier" className="btn-primary !px-7 !py-4 text-base">
@@ -58,9 +58,9 @@ export default function Landing() {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event('traject:voice-open'))}
-                className="btn-ghost !px-7 !py-4 text-base"
+                className="btn-ghost !border-cheap-50 !bg-cheap-50 !px-7 !py-4 text-base !text-cheap-600 hover:!border-cheap-500 hover:!bg-cheap-100"
               >
-                <Mic size={19} className="text-brand-600" /> Dicter ma journée
+                <Mic size={19} className="text-cheap-600" /> Dicter ma journée
               </button>
             </div>
             <div className="mt-3">
@@ -68,44 +68,34 @@ export default function Landing() {
                 ou voir un exemple <ArrowRight size={15} />
               </Link>
             </div>
-            <div className="mt-8 flex items-center gap-5 text-muted">
+            <div className="mt-8 flex items-center gap-5 text-cheap-600">
               {[Car, Bus, Bike, Footprints].map((I, i) => (
                 <I key={i} size={22} />
               ))}
-              <span className="text-sm">4 modes comparés · données ouvertes de Paris</span>
+              <span className="text-sm text-muted">4 modes comparés · données ouvertes de Paris</span>
             </div>
           </div>
 
-          <div className="relative animate-fade-up [animation-delay:120ms]">
-            <figure>
-              <img
-                src="/photos/rue-paris.webp"
-                alt="Rue parisienne animée, avec des passants, un bus et des vélos"
-                width="1200"
-                height="800"
-                fetchPriority="high"
-                className="aspect-[4/3] w-full rounded-3xl object-cover object-[72%_50%] shadow-sm lg:aspect-[5/4]"
-              />
-            </figure>
-            <div className="card absolute -bottom-8 left-2 w-[min(88%,340px)] p-4 sm:left-8">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-extrabold">Trajet optimisé</p>
-                <span className="chip bg-brand-50 text-brand-700">−25 min</span>
+          <div className="rounded-3xl bg-brand-50 p-4 animate-fade-up [animation-delay:120ms] sm:p-6">
+            <div className="card w-full p-5 sm:p-7">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <div><p className="text-xs font-bold tracking-wider text-brand-700 uppercase">Une journée avec Milo</p><p className="mt-1 text-xl font-extrabold">La tournée de Karim</p></div>
+                <span className="chip bg-cheap-50 text-cheap-600">Exemple</span>
               </div>
-              <ol className="space-y-2.5">
+              <ol className="space-y-3">
                 {PREVIEW.map((p) => (
-                  <li key={p.n} className="flex items-center gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white" style={{ background: p.color }}>
+                  <li key={p.n} className="flex items-center gap-3 rounded-xl bg-canvas p-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-white" style={{ background: p.color }}>
                       {p.n}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{p.label}</span>
-                      <span className="block truncate text-[11px] text-muted">{p.note}</span>
+                      <span className="block text-xs text-muted">{p.note}</span>
                     </span>
-                    <span className="text-sm font-bold">{p.time}</span>
                   </li>
                 ))}
               </ol>
+              <p className="mt-4 text-xs text-muted">Interventions fictives · Adresses de lieux publics réels</p>
             </div>
           </div>
         </div>
@@ -115,12 +105,12 @@ export default function Landing() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="max-w-2xl">
           <p className="text-sm font-bold tracking-wider text-brand-600 uppercase">Notre principe</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Le citoyen liste, l'IA optimise, la ville informe, l'usager contrôle.</h2>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Vous listez, Milo organise, vous choisissez.</h2>
         </div>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {STEPS.map(({ title, text }, i) => (
-            <div key={title} className="border-t-2 border-ink pt-5">
-              <span className="text-sm font-bold text-brand-700">0{i + 1}</span>
+            <div key={title} className={`rounded-2xl border p-4 sm:p-5 ${i % 2 ? 'border-cheap-50 bg-cheap-50' : 'border-brand-100 bg-brand-50/60'}`}>
+              <span className={`text-sm font-bold ${i % 2 ? 'text-cheap-600' : 'text-brand-700'}`}>0{i + 1}</span>
               <h3 className="mt-1 text-lg font-extrabold">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
             </div>
@@ -146,15 +136,15 @@ export default function Landing() {
 
       {/* IA vocale + dashboard */}
       <section className="mx-auto grid max-w-7xl gap-4 px-4 pb-16 sm:px-6 lg:grid-cols-2">
-        <div className="card flex flex-col p-7">
+        <div className="card flex flex-col !border-cheap-50 !bg-cheap-50 p-7">
           <Bot size={28} className="text-brand-700" />
-          <h3 className="mt-5 text-2xl font-extrabold">Traject, votre copilote IA</h3>
+          <h3 className="mt-5 text-2xl font-extrabold">Milo, votre copilote IA</h3>
           <p className="mt-2 text-muted">
-            Dites simplement « mairie avant 17h, pharmacie et courses » : Traject crée les étapes, trouve les lieux les plus proches et calcule le meilleur ordre.
+            Dites simplement « mairie avant 17h, pharmacie et courses » : Milo crée les étapes, trouve les lieux les plus proches et calcule le meilleur ordre.
             Il répond à voix haute et vous annonce chaque arrivée.
           </p>
           <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-            <li className="flex items-center gap-2"><ScanSearch size={16} className="text-brand-600" /> Filmez la rue : l’IA trouve où vous êtes</li>
+            <li className="flex items-center gap-2"><ScanSearch size={16} className="text-brand-600" /> Filmez la rue : Milo vous aide à vous repérer</li>
             <li className="flex items-center gap-2"><CloudSun size={16} className="text-brand-600" /> Conseil selon la météo de la journée</li>
             <li className="flex items-center gap-2"><ShoppingBasket size={16} className="text-brand-600" /> Temps de courses estimé selon votre liste</li>
             <li className="flex items-center gap-2"><Mic size={16} className="text-brand-600" /> Questions et guidage à la voix</li>
@@ -184,7 +174,7 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="max-w-2xl">
             <p className="text-sm font-bold tracking-wider text-brand-600 uppercase">Confiance</p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Une IA efficace, jamais intrusive.</h2>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Milo vous aide, vous gardez le contrôle.</h2>
           </div>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {[

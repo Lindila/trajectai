@@ -59,15 +59,17 @@ export const fmtEuro = (v) => `${Number(v).toFixed(2).replace('.', ',')} €`;
 export const fmtKg = (v) => `${Number(v).toFixed(1).replace('.', ',')} kg`;
 export const fmtNum = (v) => new Intl.NumberFormat('fr-FR').format(v);
 
-// Journée d'exemple pour la démonstration (Paris 11e).
+// Journée fictive de Karim : lieux publics réels, sans lien avec de vrais clients.
 export const DEMO_DAY = {
-  start: { label: 'Domicile — Rue de la Roquette', lat: 48.8534, lon: 2.381 },
+  start: { label: '12 place Léon Blum, 75011 Paris', lat: 48.8584927, lon: 2.3795271 },
   stops: [
-    { label: 'Mairie du 11e arrondissement', sub: 'Place Léon Blum, 75011 Paris', lat: 48.8587, lon: 2.379, category: 'mairie' },
-    { label: 'Monoprix Voltaire', sub: 'Boulevard Voltaire, 75011 Paris', lat: 48.857, lon: 2.37, category: 'supermarche' },
-    { label: 'École Keller', sub: 'Rue Keller, 75011 Paris', lat: 48.8555, lon: 2.376, category: 'ecole', constraint: { type: 'before', time: '08:30' } },
-    { label: 'Point relais Oberkampf', sub: 'Rue Oberkampf, 75011 Paris', lat: 48.861, lon: 2.368, category: 'relais' },
-    { label: 'Salle de sport Nation', sub: 'Boulevard de Charonne, 75011 Paris', lat: 48.848, lon: 2.395, category: 'sport' },
+    { label: 'Intervention 1 · 8 rue du Général Renault', sub: '75011 Paris', lat: 48.8612538, lon: 2.378449, category: 'autre', duration: 30 },
+    { label: 'Fournisseur · 52 rue Rambuteau', sub: '75003 Paris', lat: 48.861602, lon: 2.352202, category: 'autre', duration: 20 },
+    { label: 'Intervention 2 · 20 bis avenue Parmentier', sub: '75011 Paris', lat: 48.860236, lon: 2.3791681, category: 'autre', duration: 35 },
+    { label: 'Intervention 3 · 18 rue Faidherbe', sub: '75011 Paris', lat: 48.8515515, lon: 2.3839728, category: 'autre', duration: 30 },
+    { label: 'Intervention 4 · 115 rue de Bagnolet', sub: '75020 Paris', lat: 48.8598781, lon: 2.4031404, category: 'autre', duration: 30 },
+    { label: 'Intervention 5 · 66 rue des Couronnes', sub: '75020 Paris', lat: 48.8700268, lon: 2.3853663, category: 'autre', duration: 30 },
   ],
-  time: '08:00',
+  mode: 'car',
+  priority: 'cost',
 };

@@ -1,4 +1,4 @@
-// Traject, l'assistant IA : une orbe vocale pour parler directement, et un chat texte.
+// Milo, l'assistant IA : une orbe vocale pour parler directement, et un chat texte.
 // Il répond à voix haute et peut agir dans l'application (priorité, mode, guidage, étapes dictées…).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -21,14 +21,14 @@ const PAGE_NAMES = {
 const WELCOME = {
   role: 'assistant',
   content:
-    "Bonjour, je suis Traject ! Dites-moi simplement ce que vous avez à faire aujourd'hui, je crée les étapes et je calcule le meilleur ordre. Je réponds aussi à vos questions : pourquoi cet ordre, la météo, la prochaine étape…",
+    "Bonjour, je suis Milo ! Dites-moi simplement ce que vous avez à faire aujourd'hui, je crée les étapes et je calcule le meilleur ordre. Je réponds aussi à vos questions : pourquoi cet ordre, la météo, la prochaine étape…",
 };
 
 const STATE_LABEL = {
   idle: 'Touchez l’orbe et parlez',
   listening: 'Je vous écoute…',
   thinking: 'Je réfléchis…',
-  speaking: 'Traject vous répond',
+  speaking: 'Milo vous répond',
 };
 
 function Orb({ state, size = 'h-56 w-56', onClick, label }) {
@@ -273,9 +273,9 @@ export default function Assistant() {
           <button
             type="button"
             onClick={() => setChatOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-ink shadow-card hover:border-brand-400"
-            aria-label="Écrire à Traject"
-            title="Écrire à Traject"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-cheap-50 bg-cheap-50 text-cheap-600 shadow-card transition hover:border-cheap-500 hover:bg-cheap-100"
+            aria-label="Écrire à Milo"
+            title="Écrire à Milo"
           >
             <MessageSquareText size={19} />
           </button>
@@ -283,7 +283,7 @@ export default function Assistant() {
             <Orb
               state="idle"
               size="h-16 w-16"
-              label="Parler à Traject"
+              label="Parler à Milo"
               onClick={() => window.dispatchEvent(new Event('traject:voice-open'))}
             />
           </div>
@@ -292,10 +292,10 @@ export default function Assistant() {
 
       {/* Mode vocal plein écran */}
       {voiceOpen && (
-        <section className="fixed inset-0 z-[1300] flex flex-col items-center bg-ink/95 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white backdrop-blur animate-fade-up" aria-label="Parler à Traject">
+        <section className="fixed inset-0 z-[1300] flex flex-col items-center bg-ink/95 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-white backdrop-blur animate-fade-up" aria-label="Parler à Milo">
           <div className="flex w-full max-w-xl items-center justify-between">
             <div>
-              <p className="font-extrabold">Traject</p>
+              <p className="font-extrabold">Milo</p>
               <p className="text-xs text-white/60">{engine?.ai ? `IA open source · ${engine.model}` : 'Mode local'}</p>
             </div>
             <div className="flex gap-1">
@@ -354,7 +354,7 @@ export default function Assistant() {
       {chatOpen && (
         <section
           className="fixed inset-x-0 bottom-0 z-[1200] flex h-[82dvh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-float animate-fade-up sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[600px] sm:max-h-[calc(100dvh-8rem)] sm:w-[400px] sm:rounded-3xl"
-          aria-label="Assistant Traject"
+          aria-label="Assistant Milo"
         >
           <header className="flex items-center gap-3 bg-ink px-5 py-4 text-white">
             <button
@@ -365,10 +365,10 @@ export default function Assistant() {
               }}
               className="orb relative h-10 w-10 shrink-0 overflow-hidden rounded-full"
               aria-label="Passer en mode vocal"
-              title="Parler à Traject"
+              title="Parler à Milo"
             />
             <div className="min-w-0 flex-1">
-              <p className="font-bold">Traject</p>
+              <p className="font-bold">Milo</p>
               <p className="truncate text-xs text-white/65">{engine ? (engine.ai ? `IA open source · ${engine.model}` : `Mode local · ${engine.model}`) : 'Connexion…'}</p>
             </div>
             <button
@@ -400,7 +400,7 @@ export default function Assistant() {
               </div>
             ))}
             {busy && (
-              <div className="flex w-fit gap-1 rounded-2xl bg-white px-4 py-3 shadow-card" aria-label="Traject réfléchit">
+              <div className="flex w-fit gap-1 rounded-2xl bg-white px-4 py-3 shadow-card" aria-label="Milo réfléchit">
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-brand-500" style={{ animationDelay: `${i * 0.15}s` }} />
                 ))}
@@ -435,7 +435,7 @@ export default function Assistant() {
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
                   listening ? 'animate-pulse-ring bg-red-500 text-white' : 'bg-brand-50 text-brand-700 hover:bg-brand-100'
                 }`}
-                aria-label={listening ? "Arrêter l'écoute" : 'Parler à Traject'}
+                aria-label={listening ? "Arrêter l'écoute" : 'Parler à Milo'}
               >
                 {listening ? <MicOff size={20} /> : <Mic size={20} />}
               </button>

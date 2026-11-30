@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, Loader2, LogOut, Star, Trash2, UserRound, X } from 'lucide-react';
+import { ArrowRight, Download, Home, Loader2, LogOut, MapPin, Route, ShieldCheck, Sparkles, Star, Trash2, UserRound, X } from 'lucide-react';
 import { DEFAULT_PREFS, useAuth } from '../context/AuthContext';
-import { readSavings } from '../context/TripContext';
+import { readSavings, useTrip } from '../context/TripContext';
 import { ModePicker, PriorityPicker } from '../components/Pickers';
 import PlaceSearch from '../components/PlaceSearch';
 import { fmtDuration, fmtEuro, fmtKg } from '../lib/constants';
 
 export default function Account() {
-  const { enabled, ready, user, prefs, savePrefs, signOut, deleteAccount } = useAuth();
+  const { ready, user, isDemo, prefs, savePrefs, signOut, deleteAccount } = useAuth();
+  const { loadDemo } = useTrip();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(DEFAULT_PREFS);
   const [saving, setSaving] = useState(false);
@@ -18,8 +19,8 @@ export default function Account() {
   const savings = readSavings();
 
   useEffect(() => {
-    if (ready && (!enabled || !user)) navigate('/connexion', { replace: true });
-  }, [ready, enabled, user, navigate]);
+    if (ready && !user) navigate('/connexion', { replace: true });
+  }, [ready, user, navigate]);
   useEffect(() => {
     if (prefs) setDraft(prefs);
   }, [prefs]);
@@ -65,19 +66,27 @@ export default function Account() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
-      <header className="flex items-center gap-4">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-white">
-          <UserRound size={26} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-extrabold">Mon compte</h1>
-          <p className="truncate text-sm text-muted">{user.email}</p>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
+      <header className="overflow-hidden rounded-3xl bg-ink text-white shadow-card">
+        <div className="h-2 bg-cheap-500" />
+        <div className="flex flex-wrap items-center gap-4 p-6 sm:p-8">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cheap-50 text-cheap-600"><UserRound size={30} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold tracking-wider text-[#ffbd64] uppercase">Mon espace TrajectAI</p>
+            <h1 className="mt-1 text-2xl font-extrabold">{isDemo ? 'Bonjour Karim !' : 'Mon profil'}</h1>
+            <p className="truncate text-sm text-white/70">{user.email}</p>
+          </div>
+          <button type="button" onClick={signOut} className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10"><LogOut size={16} /> Se déconnecter</button>
         </div>
-        <button type="button" onClick={signOut} className="btn-ghost !px-4 !py-2.5 text-sm">
-          <LogOut size={16} /> <span className="hidden sm:inline">Se déconnecter</span>
-        </button>
       </header>
+
+      {isDemo && <div className="flex items-start gap-3 rounded-2xl border border-cheap-50 bg-cheap-50 p-4 text-sm"><Sparkles size={19} className="mt-0.5 shrink-0 text-cheap-600" /><p><strong>Profil de démonstration.</strong> Karim, 38 ans, est technicien de maintenance indépendant et père d’un enfant. Ses interventions sont fictives et utilisent des lieux publics réels. Vos modifications restent dans cet onglet et disparaissent à la déconnexion ou au rechargement.</p></div>}
+
+      {isDemo && <section className="card overflow-hidden p-6 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold tracking-wider text-cheap-600 uppercase">Une journée prête à explorer</p><h2 className="mt-1 text-xl font-extrabold">Ma tournée d’interventions</h2><p className="mt-1 text-sm text-muted">Cinq interventions fictives et un passage chez un fournisseur.</p></div><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cheap-50 text-cheap-600"><Route size={21} /></span></div>
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="chip bg-cheap-50 !py-2 text-cheap-600"><Home size={15} /> Départ</span><ArrowRight size={15} className="text-muted" /><span className="chip bg-brand-50 !py-2 text-brand-700"><MapPin size={15} /> Interventions</span><ArrowRight size={15} className="text-muted" /><span className="chip bg-canvas !py-2 text-ink"><MapPin size={15} /> Fournisseur</span></div>
+        <button type="button" onClick={() => { loadDemo(); navigate('/planifier'); }} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-bold text-white hover:bg-ink-2">Préparer cette journée <ArrowRight size={16} /></button>
+      </section>}
 
       <section className="card p-6">
         <h2 className="font-extrabold">Vos économies ce mois-ci</h2>
@@ -121,7 +130,7 @@ export default function Account() {
       <section className="card space-y-4 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-extrabold">Lieux favoris</h2>
+        <h2 className="font-extrabold">Lieux favoris</h2>
             <p className="text-sm text-muted">Maison, école, travail… Enregistrés uniquement si vous activez cette option.</p>
           </div>
           <input
@@ -135,10 +144,10 @@ export default function Account() {
         </div>
         {draft.save_favorites && (
           <>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid gap-2 sm:grid-cols-2">
               {draft.favorites.map((f, i) => (
-                <li key={`${f.lat}-${i}`} className="chip border border-line bg-white !py-2 text-ink">
-                  <Star size={13} className="text-cheap-500" /> {f.name || f.label}
+                <li key={`${f.lat}-${i}`} className="flex items-center gap-3 rounded-xl border border-line bg-white p-3 text-ink">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cheap-50 text-cheap-600"><Star size={17} /></span><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{f.name || f.label}</span><span className="block truncate text-xs text-muted">{f.label}</span></span>
                   <button
                     type="button"
                     onClick={() => save({ favorites: draft.favorites.filter((_, j) => j !== i) })}
@@ -167,7 +176,7 @@ export default function Account() {
         )}
       </section>
 
-      <section className="card space-y-4 p-6">
+      {!isDemo && <section className="card space-y-4 p-6">
         <h2 className="font-extrabold">Mes données</h2>
         <p className="text-sm text-muted">
           Aucun trajet n'est stocké. Vous pouvez télécharger tout ce que nous savons de vous, ou supprimer définitivement votre compte.{' '}
@@ -188,7 +197,8 @@ export default function Account() {
             </button>
           </div>
         </div>
-      </section>
+      </section>}
+      {isDemo && <p className="flex items-center gap-2 px-1 text-xs text-muted"><ShieldCheck size={15} className="text-brand-700" /> Aucun véritable compte n’a été créé pour cette démonstration.</p>}
     </div>
   );
 }

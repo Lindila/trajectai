@@ -97,6 +97,21 @@ export async function fetchVelib() {
 export const getTraffic = () => cached('traffic', DAY_MS, fetchTraffic);
 export const getVelib = () => cached('velib', 5 * 60 * 1000, fetchVelib);
 
+// Ne bloque pas la planification si le portail open data met du temps à répondre.
+export async function getTrafficForPlanning() {
+  const fallback = async () => {
+    const snapshot = JSON.parse(await readFile(path.join(DATA_DIR, 'traffic.json'), 'utf8'));
+    return { ...snapshot, source: `${snapshot.source} — instantané de secours` };
+  };
+  let timer;
+  try {
+    return await Promise.race([
+      getTraffic(),
+      new Promise((resolve, reject) => { timer = setTimeout(() => fallback().then(resolve, reject), 2500); }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
 export async function saveSnapshot(key, value) {
   await writeFile(path.join(DATA_DIR, `${key}.json`), JSON.stringify(value, null, 1));
 }

@@ -3,6 +3,7 @@ import { BarChart3, History, Home, Route, ShieldCheck, UserRound } from 'lucide-
 import { useEffect } from 'react';
 import Logo from './Logo';
 import Assistant from './Assistant';
+import ImportPanel from './ImportPanel';
 import { useAuth } from '../context/AuthContext';
 import { useTrip } from '../context/TripContext';
 
@@ -55,15 +56,16 @@ export default function Layout() {
           </nav>
           <Link
             to={user ? '/compte' : '/connexion'}
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-semibold hover:border-brand-400"
+            className="inline-flex items-center gap-2 rounded-full border border-cheap-50 bg-cheap-50 px-4 py-2 text-sm font-semibold text-cheap-600 transition hover:border-cheap-500 hover:bg-cheap-100"
           >
             <UserRound size={18} />
-            <span className="hidden sm:inline">{user ? 'Mon compte' : 'Se connecter'}</span>
+            <span className="hidden sm:inline">{user ? 'Mon profil' : 'Se connecter'}</span>
           </Link>
         </div>
       </header>
 
       <main id="contenu" className="flex-1 pb-44 md:pb-24">
+        <ImportPanel visible={pathname === '/planifier' || pathname === '/trajet'} />
         <Outlet />
       </main>
 
@@ -72,7 +74,7 @@ export default function Layout() {
           <div className="md:col-span-2">
             <Logo />
             <p className="mt-3 max-w-md">
-              Le citoyen liste, l'IA optimise, la ville informe, l'usager contrôle. Projet DataCity EFREI — thématique MOVECITY.
+              Vous listez, Milo organise, vous choisissez. Projet DataCity EFREI — thématique MOVECITY.
             </p>
           </div>
           <div>

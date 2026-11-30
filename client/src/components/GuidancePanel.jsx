@@ -170,6 +170,7 @@ export default function GuidancePanel({ result, guidance, arrive, stop, onPositi
       {!isReturn && target.explanation && <p className="border-b border-line px-5 py-3 text-sm text-muted">{target.explanation}</p>}
 
       <div className="grid gap-2 p-4 sm:grid-cols-2">
+        {result.mode === 'car' && <a className="btn-ghost sm:col-span-2" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `${target.lat},${target.lon}`, travelmode: 'driving', dir_action: 'navigate' })}`} target="_blank" rel="noreferrer"><Navigation size={17} /> Naviguer vers cette étape avec Google Maps</a>}
         <button type="button" onClick={() => arrive()} className="btn-brand sm:col-span-2">
           <CheckCircle2 size={19} /> Je suis arrivé{isReturn ? ' (fin)' : ''}
         </button>

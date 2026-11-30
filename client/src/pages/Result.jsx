@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Clock,
   Euro,
+  Flame,
   House,
   Info,
   Leaf,
@@ -15,12 +16,14 @@ import {
   MessageCircle,
   Navigation,
   RotateCcw,
-  Timer,
   Trash2,
   TrendingDown,
   Users,
+  Share2,
+  Sparkles,
 } from 'lucide-react';
 import TripMap from '../components/TripMap';
+import TransitDetails from '../components/TransitDetails';
 import GuidancePanel from '../components/GuidancePanel';
 import WeatherCard, { WEATHER_ICONS } from '../components/WeatherCard';
 import { ModePicker, PriorityPicker } from '../components/Pickers';
@@ -40,18 +43,14 @@ function Stat({ icon: Icon, value, label, tone }) {
   );
 }
 
-const OPTION_CARDS = [
-  { tag: 'fastest', title: 'Plus rapide', icon: Timer, cls: 'border-brand-100 bg-brand-50/60', badge: 'bg-brand-500', metric: (t) => fmtDuration(t.durationMin) },
-  { tag: 'cheapest', title: 'Moins cher', icon: Euro, cls: 'border-cheap-50 bg-cheap-50/70', badge: 'bg-cheap-500', metric: (t) => fmtEuro(t.cost) },
-  { tag: 'greenest', title: 'Moins polluant', icon: Leaf, cls: 'border-brand-100 bg-eco-50', badge: 'bg-brand-700', metric: (t) => fmtKg(t.co2) },
-];
-
 export default function Result() {
   const trip = useTrip();
   const { result, loading, guidance } = trip;
   const navigate = useNavigate();
   const [livePos, setLivePos] = useState(null);
   const [err, setErr] = useState(null);
+  const [shareStatus, setShareStatus] = useState('');
+  const [weight, setWeight] = useState('70');
   const onPosition = useCallback((p) => setLivePos(p), []);
 
   if (!result) {
@@ -69,8 +68,10 @@ export default function Result() {
     );
   }
 
-  const { plan, gains, tags, options } = result;
+  const { plan, gains, options } = result;
   const steps = plan.steps;
+  const comparisonPool = options.some((o) => o.feasible) ? options.filter((o) => o.feasible) : options;
+  const best = (key) => Math.min(...comparisonPool.map((o) => o.totals[key]));
   const ModeIcon = MODES[result.mode].icon;
   const run = async (overrides) => {
     setErr(null);
@@ -88,6 +89,19 @@ export default function Result() {
   };
   const inGuidance = guidance && !guidance.done;
   const activeIndex = guidance ? guidance.index : -1;
+  const share = async () => {
+    const text = `Mon itinéraire TrajectAI\nDépart : ${result.startPlace.label}\n${steps.map((s, i) => `${i + 1}. ${s.label} — arrivée estimée ${s.arrival}`).join('\n')}${result.returnToStart ? `\nRetour : ${result.startPlace.label}` : ''}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Mon itinéraire TrajectAI', text });
+      else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+        setShareStatus('Itinéraire copié : vous pouvez le coller dans un message.');
+      } else setShareStatus('Le partage n’est pas disponible sur ce navigateur.');
+    } catch (e) {
+      if (e.name !== 'AbortError') setShareStatus('Impossible de partager cet itinéraire.');
+    }
+  };
+  const googleMaps = (point) => `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `${point.lat},${point.lon}`, travelmode: 'driving', dir_action: 'navigate' })}`;
 
   return (
     <div className="mx-auto max-w-7xl px-0 sm:px-6 lg:py-8">
@@ -149,6 +163,16 @@ export default function Result() {
               <Stat icon={Euro} value={fmtEuro(plan.totals.cost)} label="Coût estimé" tone="text-cheap-500" />
               <Stat icon={Leaf} value={fmtKg(plan.totals.co2)} label="CO₂ estimé" tone="text-brand-600" />
             </div>
+            {['walk', 'bike'].includes(result.mode) && <div className="mt-4 rounded-2xl bg-cheap-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="flex items-center gap-2 text-sm font-bold text-cheap-600"><Flame size={17} /> Calories estimées</p><p className="mt-1 text-xs text-muted">Pendant les déplacements {result.mode === 'walk' ? 'à pied' : 'à vélo'} uniquement</p></div><strong className="text-xl text-cheap-600">{Number(weight) >= 20 && Number(weight) <= 300 ? `≈ ${Math.round((result.mode === 'walk' ? 3.8 : 6.8) * Number(weight) * plan.totals.travelMin / 60)} kcal` : '—'}</strong></div>
+              <label className="mt-3 flex items-center gap-2 text-xs text-muted">Poids utilisé <input type="number" min="20" max="300" value={weight} onChange={(e) => setWeight(e.target.value)} className="w-16 rounded-lg border border-cheap-100 bg-white px-2 py-1 text-sm text-ink" aria-label="Poids en kilogrammes pour l’estimation des calories" /> kg</label>
+              <p className="mt-2 text-xs text-muted">Estimation indicative, repos compris ; l’effort réel peut varier. Indiquez un poids entre 20 et 300 kg, utilisé uniquement pour ce calcul. <a href="https://pacompendium.com/adult-compendium/" target="_blank" rel="noreferrer" className="underline">Méthode MET</a>.</p>
+            </div>}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" onClick={share} className="btn-ghost !py-2 text-sm"><Share2 size={16} /> Partager mon itinéraire</button>
+              {result.mode === 'car' && <a className="btn-ghost !py-2 text-sm" href={googleMaps(steps[0])} target="_blank" rel="noreferrer"><Navigation size={16} /> Première étape dans Google Maps</a>}
+            </div>
+            {shareStatus && <p role="status" className="mt-2 text-xs text-brand-700">{shareStatus}</p>}
 
             {!result.manual && (gains.minutes > 0 || gains.euros > 0 || gains.co2 > 0) && (
               <div className="mt-4 flex items-start gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-brand-700">
@@ -201,7 +225,7 @@ export default function Result() {
                 <button type="button" onClick={trip.startGuidance} className="btn-primary !py-3.5">
                   <Navigation size={18} className="text-brand-400" /> Démarrer le guidage vocal
                 </button>
-                <button type="button" onClick={() => openAssistant()} className="btn-ghost !px-4" aria-label="Poser une question à Traject">
+                <button type="button" onClick={() => openAssistant()} className="btn-ghost !px-4" aria-label="Poser une question à Milo">
                   <MessageCircle size={20} />
                 </button>
               </div>
@@ -209,7 +233,47 @@ export default function Result() {
             {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
           </section>
 
+          <section className="card p-5" aria-labelledby="comparer-modes">
+            <h2 id="comparer-modes" className="text-lg font-extrabold">Comparer les modes de transport</h2>
+            <p className="mt-1 text-sm text-muted">Milo calcule le meilleur ordre pour chaque mode. Choisissez-en un pour actualiser votre trajet.</p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {options.map((o) => {
+                const Mode = MODES[o.mode].icon;
+                const current = o.mode === result.mode;
+                const eligible = comparisonPool.includes(o);
+                const highlights = [eligible && o.totals.durationMin === best('durationMin') && 'Plus rapide', eligible && Math.abs(o.totals.cost - best('cost')) < 0.01 && 'Moins cher', eligible && Math.abs(o.totals.co2 - best('co2')) < 0.01 && 'Moins polluant'].filter(Boolean);
+                return (
+                  <button key={o.mode} type="button" disabled={loading || current} onClick={() => run({ mode: o.mode })} aria-pressed={current} className={`rounded-2xl border-2 p-4 text-left transition ${current ? 'border-brand-500 bg-brand-50' : 'border-line bg-white hover:border-cheap-500'} disabled:cursor-default`}>
+                    <span className="flex items-center gap-2 font-extrabold"><Mode size={18} className={current ? 'text-brand-700' : 'text-cheap-600'} /> {o.label} {current && <span className="ml-auto text-xs font-semibold text-brand-700">Sélectionné</span>}</span>
+                    <span className="mt-2 block text-sm font-semibold">{fmtDuration(o.totals.durationMin)} · {fmtEuro(o.totals.cost)} · {fmtKg(o.totals.co2)} CO₂</span>
+                    {highlights.length > 0 && <span className="mt-1 block text-xs text-muted">{highlights.join(' · ')}</span>}
+                    {!o.feasible && <span className="mt-1 block text-xs font-semibold text-red-700">Certaines contraintes ne sont pas respectées.</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 flex items-start gap-2 text-xs text-muted"><Info size={14} className="mt-0.5 shrink-0" /> Durée, prix et CO₂ estimés. Les transports en commun ne tiennent pas encore compte des horaires et perturbations en temps réel.</p>
+            <details className="mt-2 text-xs text-muted"><summary className="cursor-pointer font-semibold">Voir les sources</summary><p className="mt-2">Itinéraires : {result.sources.routing} ; trafic : {result.sources.traffic} ; émissions : {result.sources.co2}. Affluence : profils types modélisés.</p></details>
+          </section>
+
           <WeatherCard weather={result.weather} currentMode={result.mode} loading={loading} onSwitch={(mode) => run({ mode })} />
+
+          {result.alternatives?.length > 1 && (
+            <section className="card !border-cheap-50 !bg-cheap-50 p-5">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold"><Sparkles size={19} className="text-cheap-600" /> Vos choix d’itinéraire</h2>
+              <p className="mt-1 text-sm text-muted">Milo propose plusieurs ordres selon votre priorité. Les durées sont estimées.</p>
+              <div className="mt-4 space-y-2">
+                {result.alternatives.map((option, i) => {
+                  const current = option.order.join('|') === plan.order.join('|');
+                  return <button key={option.order.join('|')} type="button" disabled={loading} onClick={() => run({ order: option.order })} aria-pressed={current} className={`w-full rounded-2xl border p-3 text-left transition ${current ? 'border-brand-500 bg-brand-50' : 'border-cheap-100 bg-white hover:border-cheap-500'}`}>
+                    <span className="flex flex-wrap justify-between gap-2 font-bold"><span>{i === 0 ? 'Meilleur selon votre priorité' : `Option ${i + 1}`}{current ? ' · Sélectionné' : ''}</span><span>{fmtDuration(option.totals.durationMin)}</span></span>
+                    <span className="mt-1 block text-xs text-muted">{option.order.map((id) => steps.find((s) => s.id === id)?.label).join(' → ')}</span>
+                    {!option.feasible && <span className="mt-1 block text-xs text-red-700">Certaines contraintes ne sont pas respectées.</span>}
+                  </button>;
+                })}
+              </div>
+            </section>
+          )}
 
           {/* Contrôle */}
           <section className="card space-y-4 p-5">
@@ -226,9 +290,9 @@ export default function Result() {
 
           {/* Étapes */}
           <section className="card p-5">
-            <div className="mb-4 flex items-baseline justify-between">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-1">
               <h2 className="text-lg font-extrabold">Votre journée</h2>
-              <span className="text-xs text-muted">Flèches : réordonner vous-même</span>
+              <span className="text-xs text-muted">Utilisez les flèches pour changer l’ordre des étapes</span>
             </div>
             <ol className="relative">
               <li className="flex gap-3 pb-5">
@@ -256,10 +320,11 @@ export default function Result() {
                     <div className={`min-w-0 flex-1 rounded-2xl border p-3.5 ${active ? 'border-brand-400 bg-brand-50/40' : 'border-line'}`}>
                       <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-1.5 font-bold">
+                          <div className="flex items-center gap-1.5 font-bold">
                             <Icon size={15} style={{ color: cat.color }} className="shrink-0" />
-                            <span className="truncate">{s.label}</span>
-                          </p>
+                            <span className="min-w-0 truncate">{s.label}</span>
+                            {result.mode === 'car' && <a href={googleMaps(s)} target="_blank" rel="noreferrer" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cheap-50 text-cheap-600 hover:bg-cheap-100" aria-label={`Ouvrir ${s.label} dans Google Maps`} title="Ouvrir dans Google Maps"><Navigation size={15} /></a>}
+                          </div>
                           <p className="mt-0.5 text-xs text-muted">
                             {s.legMode === 'walk' && result.mode !== 'walk' ? 'à pied' : MODES[result.mode].short.toLowerCase()} · {s.legMin} min ·{' '}
                             {String(s.legKm).replace('.', ',')} km
@@ -270,23 +335,25 @@ export default function Result() {
                           <p className="text-[11px] text-muted">arrivée</p>
                         </div>
                         {!inGuidance && (
-                          <div className="-mr-1 flex flex-col">
-                            <button type="button" disabled={i === 0 || loading} onClick={() => move(i, -1)} className="rounded p-0.5 text-muted hover:text-ink disabled:opacity-20" aria-label={`Avancer ${s.label}`}>
-                              <ChevronUp size={18} />
+                          <div className="-mr-1 flex flex-col gap-1">
+                            <button type="button" disabled={i === 0 || loading} onClick={() => move(i, -1)} className="flex h-7 w-7 items-center justify-center rounded-lg bg-canvas text-ink hover:bg-brand-50 disabled:opacity-20" aria-label={`Avancer ${s.label}`}>
+                              <ChevronUp size={16} />
                             </button>
                             <button
                               type="button"
                               disabled={i === steps.length - 1 || loading}
                               onClick={() => move(i, 1)}
-                              className="rounded p-0.5 text-muted hover:text-ink disabled:opacity-20"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-canvas text-ink hover:bg-brand-50 disabled:opacity-20"
                               aria-label={`Reculer ${s.label}`}
                             >
-                              <ChevronDown size={18} />
+                              <ChevronDown size={16} />
                             </button>
                           </div>
                         )}
                       </div>
-                      <p className="mt-2 text-sm leading-relaxed text-ink/85">{s.explanation}</p>
+                      <details className="mt-2 rounded-xl bg-cheap-50 px-3 py-2 text-sm">
+                        <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-cheap-600"><Lightbulb size={15} /> Pourquoi cette étape ? <ChevronDown size={14} /></summary>
+                        <p className="mt-2 leading-relaxed text-ink/85">{s.explanation}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {s.queueMin > 0 && (
                           <span className={`chip ${s.busyPct >= 70 ? 'bg-red-50 text-red-700' : s.busyPct >= 40 ? 'bg-cheap-50 text-cheap-600' : 'bg-brand-50 text-brand-700'}`}>
@@ -309,7 +376,7 @@ export default function Result() {
                             const WIcon = WEATHER_ICONS[s.weather.icon];
                             return (
                               <span className={`chip ${s.weather.pop >= 50 ? 'bg-blue-50 text-blue-700' : 'bg-canvas text-muted'}`} title={s.weather.label}>
-                                {WIcon && <WIcon size={12} />} {s.weather.temp} °C{s.weather.pop >= 30 ? ` · pluie ${s.weather.pop} %` : ''}
+                                {WIcon && <WIcon size={12} />} {s.weather.temp} °C{(s.weather.pop >= 60 || s.weather.precip >= 0.3 || ['rain', 'drizzle', 'storm'].includes(s.weather.icon)) ? ` · pluie ${s.weather.pop} %` : ''}
                               </span>
                             );
                           })()}
@@ -319,9 +386,9 @@ export default function Result() {
                           <AlertTriangle size={14} className="mt-px shrink-0" /> {w}
                         </p>
                       ))}
-                      <button type="button" onClick={() => openAssistant(`Pourquoi ${s.label} est placé ici ?`)} className="mt-2 text-xs font-semibold text-brand-700 hover:underline">
-                        Demander à Traject pourquoi →
-                      </button>
+                      <button type="button" onClick={() => openAssistant(`Pourquoi ${s.label} est placé ici ?`)} className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold text-brand-700 shadow-sm hover:bg-brand-100"><MessageCircle size={15} /> En parler avec Milo</button>
+                      </details>
+                      {result.mode === 'transit' && <TransitDetails from={i === 0 ? result.startPlace : steps[i - 1]} to={s} date={trip.form.date} departMin={i === 0 ? Number(trip.form.time.slice(0, 2)) * 60 + Number(trip.form.time.slice(3)) : Math.round(steps[i - 1].departMin)} />}
                     </div>
                   </li>
                 );
@@ -341,70 +408,6 @@ export default function Result() {
                 </li>
               )}
             </ol>
-          </section>
-
-          {/* Comparaison */}
-          <section className="card p-5">
-            <h2 className="text-lg font-extrabold">Comparer les options</h2>
-            <p className="mb-4 text-sm text-muted">Meilleur ordre calculé pour chaque mode. Touchez une option pour l'appliquer.</p>
-            <div className="space-y-3">
-              {OPTION_CARDS.map(({ tag, title, icon: Icon, cls, badge, metric }) => {
-                const o = options.find((x) => x.mode === tags[tag]);
-                if (!o) return null;
-                const MIcon = MODES[o.mode].icon;
-                const current = o.mode === result.mode;
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => !current && run({ mode: o.mode })}
-                    className={`flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition hover:shadow-card ${cls} ${current ? 'ring-2 ring-ink' : ''}`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 font-extrabold">
-                        <Icon size={17} /> {title}
-                        {current && <span className="chip bg-ink !py-0.5 text-[10px] text-white">Actuel</span>}
-                      </p>
-                      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-                        <MIcon size={15} /> {o.label}
-                      </p>
-                      <p className="mt-1 text-xs text-muted">
-                        {fmtEuro(o.totals.cost)} · {fmtKg(o.totals.co2)} CO₂ · {String(o.totals.km).replace('.', ',')} km
-                      </p>
-                    </div>
-                    <span className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-extrabold text-white ${badge}`}>{metric(o.totals)}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <details className="mt-4 text-sm">
-              <summary className="cursor-pointer font-semibold text-muted">Voir tous les modes</summary>
-              <table className="mt-3 w-full text-left text-sm">
-                <thead className="text-xs text-muted">
-                  <tr>
-                    <th className="py-1 font-semibold">Mode</th>
-                    <th className="py-1 font-semibold">Durée</th>
-                    <th className="py-1 font-semibold">Coût</th>
-                    <th className="py-1 font-semibold">CO₂</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {options.map((o) => (
-                    <tr key={o.mode} className="border-t border-line">
-                      <td className="py-2 font-semibold">{o.label}</td>
-                      <td>{fmtDuration(o.totals.durationMin)}</td>
-                      <td>{fmtEuro(o.totals.cost)}</td>
-                      <td>{fmtKg(o.totals.co2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-            <p className="mt-4 flex items-start gap-2 rounded-xl bg-canvas px-3 py-2.5 text-xs text-muted">
-              <Info size={14} className="mt-0.5 shrink-0" />
-              Estimations : itinéraires {result.sources.routing}, trafic {result.sources.traffic}, émissions {result.sources.co2}. Affluence des lieux : profils types
-              modélisés.
-            </p>
           </section>
 
           <button

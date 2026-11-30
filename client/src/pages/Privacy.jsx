@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, ShieldCheck, X } from 'lucide-react';
+import { Check, EyeOff, FileLock2, ShieldCheck, X } from 'lucide-react';
 
 const KEPT = [
   ['Votre email', 'Pour vous connecter. Uniquement si vous créez un compte.'],
@@ -16,6 +16,10 @@ const NEVER = [
 ];
 
 const SECTIONS = [
+  {
+    t: 'Import, synchronisation et partage',
+    d: 'Les fichiers de notes ou de calendrier sont lus dans votre navigateur. Si vous connectez Google Agenda ou Google Sheets, votre navigateur lit en lecture seule les événements ou le tableau choisi et actualise les étapes pendant cette session. Google peut demander une autorisation de lecture pour vos feuilles ; seul le tableau indiqué est consulté. Les adresses sont envoyées aux services de recherche de lieux et les étapes nécessaires au calcul à notre serveur. Vous pouvez arrêter la synchronisation à tout moment. Si vous partagez un trajet, les lieux et horaires sont transmis aux destinataires que vous choisissez. Ouvrir Google Maps lui transmet les coordonnées de la destination.',
+  },
   {
     t: 'Qui est responsable ?',
     d: 'TrajectAI est un projet étudiant réalisé dans le cadre du challenge DataCity de l’EFREI (thème MOVECITY). L’équipe projet est responsable du traitement. Pour toute question : utilisez la page Mon compte ou écrivez à l’équipe via l’EFREI.',
@@ -41,12 +45,12 @@ const SECTIONS = [
     d: 'Pour adapter le conseil de mode de transport, les coordonnées arrondies (à environ 1 km) de votre point de départ sont envoyées au service gratuit Open-Meteo. Aucune autre donnée n’est transmise.',
   },
   {
-    t: 'L’assistant vocal Traject',
+    t: 'L’assistant vocal Milo',
     d: 'La reconnaissance et la synthèse vocales utilisent les fonctions de votre navigateur (selon le navigateur, l’audio peut être traité par son éditeur, par exemple Google pour Chrome). Le texte de votre question et un résumé du trajet en cours sont transmis au modèle d’IA configuré (GPT-OSS 120B via Groq, ou un modèle local Ollama) ; si vous dictez votre journée, les lieux cités sont ensuite recherchés près de votre point de départ pour générer la réponse, sans être conservés par TrajectAI. Si aucun modèle n’est configuré, un moteur de règles local répond.',
   },
   {
     t: 'Qui intervient techniquement ?',
-    d: 'Supabase (authentification et préférences, hébergement dans l’Union européenne recommandé), Photon / OpenStreetMap et la Base Adresse Nationale (recherche de lieux), OSRM (calcul d’itinéraires), OpenStreetMap (fond de carte), Groq (modèle d’IA, si activé). Seules les données strictement nécessaires à chaque service lui sont transmises.',
+    d: 'Supabase (authentification et préférences, hébergement dans l’Union européenne recommandé), Photon / OpenStreetMap et la Base Adresse Nationale (recherche de lieux), OSRM (calcul d’itinéraires), OpenStreetMap (fond de carte), Groq (modèle d’IA, si activé). Pour afficher les lignes et stations de transport, les coordonnées de départ et d’arrivée ainsi que l’heure du trajet sont envoyées à Transitous lorsque vous ouvrez les détails. Seules les données nécessaires à chaque service lui sont transmises.',
   },
   {
     t: 'Base légale et durée de conservation',
@@ -65,16 +69,16 @@ const SECTIONS = [
 export default function Privacy() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:py-14">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
-        <ShieldCheck size={28} />
-      </span>
-      <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">Politique de confidentialité</h1>
-      <p className="mt-3 text-lg text-muted">En français clair : ce que TrajectAI garde, ce qu’il ne garde jamais, et vos droits.</p>
-      <p className="mt-1 text-xs text-muted">Dernière mise à jour : septembre 2026</p>
+      <div className="rounded-3xl border border-cheap-50 bg-cheap-50 p-6 sm:p-8">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-cheap-600"><ShieldCheck size={28} /></span>
+        <p className="mt-5 text-xs font-bold tracking-wider text-cheap-600 uppercase">Vos données, vos choix</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Politique de confidentialité</h1>
+        <p className="mt-3 text-lg text-muted">En français clair : ce que TrajectAI garde, ce qu’il ne garde pas, et vos droits.</p>
+      </div>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <section className="card p-6">
-          <h2 className="font-extrabold">Ce que nous conservons</h2>
+        <section className="card !border-brand-100 !bg-brand-50 p-6">
+          <h2 className="flex items-center gap-2 font-extrabold"><FileLock2 size={19} className="text-brand-700" /> Ce que nous conservons</h2>
           <ul className="mt-4 space-y-3">
             {KEPT.map(([t, d]) => (
               <li key={t} className="flex gap-3">
@@ -87,12 +91,12 @@ export default function Privacy() {
             ))}
           </ul>
         </section>
-        <section className="card border-red-100 p-6">
-          <h2 className="font-extrabold">Ce que nous ne conservons jamais</h2>
+        <section className="card !border-cheap-50 !bg-cheap-50 p-6">
+          <h2 className="flex items-center gap-2 font-extrabold"><EyeOff size={19} className="text-cheap-600" /> Ce que nous ne conservons pas</h2>
           <ul className="mt-4 space-y-3">
             {NEVER.map((t) => (
               <li key={t} className="flex gap-3 text-sm">
-                <X size={18} className="mt-0.5 shrink-0 text-red-500" />
+                <X size={18} className="mt-0.5 shrink-0 text-cheap-600" />
                 {t}
               </li>
             ))}
@@ -101,9 +105,9 @@ export default function Privacy() {
       </div>
 
       <div className="mt-8 space-y-4">
-        {SECTIONS.map(({ t, d }) => (
+        {SECTIONS.map(({ t, d }, index) => (
           <section key={t} className="card p-6">
-            <h2 className="font-extrabold">{t}</h2>
+            <h2 className="flex items-center gap-3 font-extrabold"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${index % 2 ? 'bg-brand-50 text-brand-700' : 'bg-cheap-50 text-cheap-600'}`}>{String(index + 1).padStart(2, '0')}</span>{t}</h2>
             <p className="mt-2 leading-relaxed text-muted">{d}</p>
           </section>
         ))}

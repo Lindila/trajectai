@@ -32,7 +32,7 @@ function estimateMatrix(points, mode) {
 export async function travelMatrix(points, mode) {
   const url = `${OSRM[mode].replace('{svc}', 'table')}${coords(points)}?annotations=duration,distance`;
   try {
-    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(3500) });
     const json = await res.json();
     if (json.code !== 'Ok') throw new Error(json.code);
     const { distances } = json;
@@ -53,11 +53,17 @@ export async function travelMatrix(points, mode) {
   }
 }
 
+// Le mode transport utilise la même matrice routière que la voiture, avec sa vitesse estimée.
+export function transitMatrixFromCar(matrix) {
+  const speed = (MODES.transit.speedKmh * 1000) / 3600;
+  return { ...matrix, durations: matrix.distances.map((row) => row.map((d) => d === 0 ? 0 : d / speed + MODES.transit.accessMin * 60)) };
+}
+
 // Tracé de l'itinéraire complet pour la carte : liste de [lat, lon].
 export async function routeGeometry(points, mode) {
   const url = `${OSRM[mode].replace('{svc}', 'route')}${coords(points)}?overview=simplified&geometries=geojson`;
   try {
-    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(2500) });
     const json = await res.json();
     if (json.code !== 'Ok') throw new Error(json.code);
     return json.routes[0].geometry.coordinates.map(([lon, lat]) => [lat, lon]);

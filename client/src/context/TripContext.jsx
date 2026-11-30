@@ -164,6 +164,10 @@ export function TripProvider({ children }) {
       saveTrip(f, res);
       return res;
     } catch (e) {
+      if (Object.keys(formPatch).length) {
+        setResult(null);
+        setGuidance(null);
+      }
       setError(e.message);
       throw e;
     } finally {
@@ -219,7 +223,7 @@ export function TripProvider({ children }) {
           /* lieu introuvable : on passe au suivant */
         }
       }
-      if (added.length) setForm((f) => ({ stops: [...f.stops, ...added].slice(0, 6) }));
+      if (added.length) setForm((f) => ({ stops: [...f.stops, ...added].slice(0, 8) }));
       return added;
     },
     [setForm],
@@ -229,11 +233,15 @@ export function TripProvider({ children }) {
     setForm({
       start: DEMO_DAY.start,
       stops: DEMO_DAY.stops.map((s) => ({ ...s, id: uid(), constraint: s.constraint || { type: 'none' } })),
-      time: DEMO_DAY.time,
+      date: today(),
+      time: nextQuarter(),
+      mode: DEMO_DAY.mode,
+      priority: DEMO_DAY.priority,
     });
   }, [setForm]);
 
   const clearTrip = useCallback(() => {
+    window.dispatchEvent(new Event('traject:clear'));
     touched.current = false;
     const f = initialForm();
     formRef.current = f;
@@ -309,6 +317,7 @@ export function TripProvider({ children }) {
     loading,
     error,
     setError,
+    invalidateResult: () => { setResult(null); setGuidance(null); },
     guidance,
     startGuidance,
     stopGuidance,

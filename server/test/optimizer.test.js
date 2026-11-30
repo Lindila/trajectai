@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { evaluate, explain, makeTrafficFactor, optimize, shoppingMinutes } from '../src/lib/optimizer.js';
-import { haversine } from '../src/lib/routing.js';
+import { evaluate, explain, makeTrafficFactor, optimize, optimizeAlternatives, shoppingMinutes } from '../src/lib/optimizer.js';
+import { haversine, transitMatrixFromCar } from '../src/lib/routing.js';
 
 const traffic = JSON.parse(readFileSync(new URL('../data/traffic.json', import.meta.url)));
 const start = { label: 'Domicile', lat: 48.8534, lon: 2.381 };
@@ -42,6 +42,23 @@ test("l'ordre optimal n'est jamais pire que l'ordre saisi", () => {
   const baseline = evaluate([0, 1, 2], c);
   const best = optimize(c);
   assert.ok(best.score <= baseline.score);
+});
+
+test('propose des ordres distincts triés selon le score', () => {
+  const alternatives = optimizeAlternatives(ctx());
+  assert.equal(alternatives.length, 3);
+  assert.equal(new Set(alternatives.map((a) => a.order.join(','))).size, 3);
+  assert.deepEqual(alternatives[0].order, optimize(ctx()).order);
+  assert.ok(alternatives.every((a, i) => i === 0 || a.score >= alternatives[i - 1].score));
+});
+
+test('réutilise les distances routières pour estimer les transports', () => {
+  const matrix = { distances: [[0, 1200], [1400, 0]], durations: [[0, 300], [400, 0]], source: 'osrm' };
+  const transit = transitMatrixFromCar(matrix);
+  assert.equal(transit.source, 'osrm');
+  assert.deepEqual(transit.distances, matrix.distances);
+  assert.equal(transit.durations[0][0], 0);
+  assert.ok(transit.durations[0][1] > 0);
 });
 
 test('signale une contrainte impossible', () => {

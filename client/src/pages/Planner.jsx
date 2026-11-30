@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Clock, House, Loader2, Pencil, Plus, ShieldCheck, SlidersHorizontal, Wand2 } from 'lucide-react';
+import { ArrowRight, House, Loader2, Pencil, Plus, ShieldCheck, SlidersHorizontal, Wand2 } from 'lucide-react';
 import PlaceSearch from '../components/PlaceSearch';
 import StopRow from '../components/StopRow';
 import TripMap from '../components/TripMap';
@@ -43,7 +43,7 @@ export default function Planner() {
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Planifier ma journée</h1>
-            <p className="mt-1 text-sm text-muted">Listez vos étapes dans n'importe quel ordre : l'IA s'occupe du reste.</p>
+            <p className="mt-1 text-sm text-muted">Listez vos étapes dans n'importe quel ordre : Milo vous aide à organiser votre journée.</p>
           </div>
           <button type="button" onClick={trip.loadDemo} className="chip border border-brand-100 bg-brand-50 !py-2 text-brand-700 hover:bg-brand-100">
             <Wand2 size={14} /> Essayer un exemple
@@ -114,19 +114,17 @@ export default function Planner() {
         </section>
 
         {/* Date / heure */}
-        <section className="mb-6 grid grid-cols-2 gap-3">
-          <label>
-            <span className="label">Date</span>
+        <section className="mb-6 grid min-w-0 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2 sm:gap-3">
+          <label className="min-w-0">
+            <span className="label !text-[10px] !leading-4 sm:!text-xs">Date</span>
             <span className="relative block">
-              <CalendarDays size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-              <input type="date" className="input !pl-10" value={form.date} onChange={(e) => setForm({ date: e.target.value })} required />
+              <input type="date" className="input min-w-0 !px-1.5 text-[13px] sm:!px-3 sm:text-sm" value={form.date} onChange={(e) => setForm({ date: e.target.value })} required />
             </span>
           </label>
-          <label>
-            <span className="label">Heure de départ</span>
+          <label className="min-w-0">
+            <span className="label whitespace-nowrap !text-[10px] !leading-4 sm:!text-xs">Heure de départ</span>
             <span className="relative block">
-              <Clock size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-              <input type="time" className="input !pl-10" value={form.time} onChange={(e) => setForm({ time: e.target.value })} required />
+              <input type="time" className="input min-w-0 !px-1.5 text-[13px] sm:!px-3 sm:text-sm" value={form.time} onChange={(e) => setForm({ time: e.target.value })} required />
             </span>
           </label>
         </section>
@@ -159,7 +157,7 @@ export default function Planner() {
 
         <button type="submit" disabled={!canSubmit} className="btn-primary w-full !py-4 text-base">
           {trip.loading ? <Loader2 size={20} className="animate-spin" /> : <ArrowRight size={20} />}
-          {trip.loading ? "L'IA teste tous les ordres possibles…" : 'Optimiser mon trajet'}
+          {trip.loading ? 'Milo prépare vos itinéraires…' : 'Optimiser mon trajet'}
         </button>
         {!canSubmit && !trip.loading && (
           <p className="mt-2 text-center text-xs text-muted">
@@ -176,8 +174,8 @@ export default function Planner() {
           <TripMap start={form.start} stops={form.stops} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="card p-5">
-            <p className="text-sm font-bold">Comment l'IA décide</p>
+          <div className="card !border-cheap-50 !bg-cheap-50 p-5">
+            <p className="text-sm font-bold">Comment Milo prépare votre trajet</p>
             <ul className="mt-3 space-y-2 text-sm text-muted">
               <li>• Teste tous les ordres possibles (jusqu'à 720)</li>
               <li>• Croise le trafic réel des capteurs parisiens</li>

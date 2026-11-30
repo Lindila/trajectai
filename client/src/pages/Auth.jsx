@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Heart, Loader2, Lock, Mail, MapPin, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 import Logo from '../components/Logo';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -31,7 +31,7 @@ const translate = (msg) => {
 };
 
 export default function Auth() {
-  const { enabled, user } = useAuth();
+  const { enabled, user, startDemo } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
@@ -77,19 +77,25 @@ export default function Auth() {
   };
 
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-10 sm:py-16">
-      <div className="card animate-fade-up p-6 sm:p-8">
+    <div className="mx-auto grid max-w-5xl gap-6 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[0.9fr_1.1fr]">
+      <aside className="relative overflow-hidden rounded-3xl bg-ink p-7 text-white sm:p-10">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-cheap-500 text-ink"><Sparkles size={23} /></span>
+        <p className="mt-8 text-xs font-bold tracking-widest text-[#ffbd64] uppercase">Votre espace personnel</p>
+        <h1 className="mt-3 text-3xl leading-tight font-extrabold sm:text-4xl">Vos habitudes, à portée de main.</h1>
+        <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">Retrouvez les lieux qui comptent pour vous et préparez votre prochaine journée en quelques gestes.</p>
+        <div className="mt-8 space-y-3">
+          {[[MapPin, 'Vos lieux favoris', 'Maison, travail ou école, tout simplement.'], [Heart, 'Vos préférences', 'Vos choix de transport et de priorité.'], [ShieldCheck, 'Vous gardez le contrôle', 'Choisissez les informations à enregistrer.']].map(([Icon, title, text]) => <div key={title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><Icon size={19} className="mt-0.5 shrink-0 text-[#ffbd64]" /><div><p className="text-sm font-bold">{title}</p><p className="mt-1 text-xs leading-relaxed text-white/65">{text}</p></div></div>)}
+        </div>
+      </aside>
+      <div className="card animate-fade-up p-6 sm:p-9">
         <Logo />
-        <h1 className="mt-6 text-2xl font-extrabold">{mode === 'login' ? 'Bon retour !' : 'Créer mon compte'}</h1>
-        <p className="mt-1 text-sm text-muted">Un compte sert uniquement à garder vos préférences. Vous pouvez planifier sans compte.</p>
+        <h2 className="mt-6 text-2xl font-extrabold">{mode === 'login' ? 'Content de vous revoir !' : 'Bienvenue chez TrajectAI'}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">Connectez-vous pour retrouver votre espace ou découvrez-le avec un profil de démonstration.</p>
 
         {!enabled ? (
-          <div className="mt-6 rounded-xl bg-cheap-50 p-4 text-sm text-cheap-600">
-            <p className="font-bold">Comptes non configurés</p>
-            <p className="mt-1">
-              Ajoutez <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_ANON_KEY</code> dans <code>client/.env</code> (voir le README) pour activer
-              l'inscription.
-            </p>
+          <div className="mt-6 rounded-xl bg-canvas p-4 text-sm text-muted">
+            <p className="font-bold text-ink">La connexion n’est pas encore disponible</p>
+            <p className="mt-1">En attendant, découvrez le profil avec notre compte de démonstration.</p>
           </div>
         ) : (
           <>
@@ -190,9 +196,11 @@ export default function Auth() {
             </form>
           </>
         )}
-        <p className="mt-6 flex items-center gap-2 text-xs text-muted">
-          <ShieldCheck size={14} className="text-brand-600" /> Mot de passe haché (bcrypt), connexion chiffrée, aucune donnée de trajet.
-        </p>
+        <div className="mt-6 rounded-2xl border border-cheap-50 bg-cheap-50 p-4">
+          <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-cheap-600"><UserRound size={19} /></span><div><p className="font-bold">Découvrir le profil de Karim</p><p className="mt-1 text-xs leading-relaxed text-muted">Un compte fictif pour explorer l’application, sans inscription.</p></div></div>
+          <button type="button" onClick={() => { startDemo(); navigate('/compte'); }} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-cheap-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-cheap-700">Essayer le profil de démonstration <ArrowRight size={16} /></button>
+        </div>
+        <p className="mt-5 flex items-center gap-2 text-xs text-muted"><ShieldCheck size={14} className="text-brand-600" /> Vous pouvez aussi planifier vos trajets sans compte.</p>
       </div>
     </div>
   );

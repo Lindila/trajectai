@@ -221,17 +221,22 @@ export function evaluate(order, ctx, lite = false) {
 }
 
 export function optimize(ctx) {
+  return optimizeAlternatives(ctx, 1)[0];
+}
+
+// Les meilleurs ordres distincts selon le même score, sans prétendre qu'ils sont équivalents.
+export function optimizeAlternatives(ctx, limit = 3) {
   const order = ctx.stops.map((_, i) => i);
-  let best = null;
-  let bestScore = Infinity;
+  const best = [];
   do {
     const { score } = evaluate(order, ctx, true);
-    if (best === null || score < bestScore - 1e-9) {
-      best = order.slice();
-      bestScore = score;
+    if (best.length < limit || score < best[best.length - 1].score) {
+      best.push({ order: order.slice(), score });
+      best.sort((a, b) => a.score - b.score);
+      if (best.length > limit) best.pop();
     }
   } while (nextPermutation(order));
-  return evaluate(best, ctx);
+  return best.map((item) => evaluate(item.order, ctx));
 }
 
 // Explications en langage clair, une phrase principale par étape.
