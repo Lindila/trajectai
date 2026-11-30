@@ -5,7 +5,7 @@
   "type": "module",
   "description": "API TrajectAI : optimisation explicable des trajets multi-étapes, données ouvertes et assistant IA. Aucun trajet n'est stocké.",
   "scripts": {
-    "dev": "node --watch src/index.js",
+    "dev": "node --watch-path=src src/index.js",
     "start": "node src/index.js",
     "refresh-data": "node scripts/refresh-data.js",
     "test": "node --test"

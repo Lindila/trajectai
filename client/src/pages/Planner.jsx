@@ -78,7 +78,7 @@ export default function Planner() {
         {/* Arrêts */}
         <section className="mb-6">
           <div className="mb-2 flex items-baseline justify-between">
-            <span className="label !mb-0">Mes arrêts ({form.stops.length}/6)</span>
+            <span className="label !mb-0">Mes arrêts ({form.stops.length}/8)</span>
             {form.stops.length > 1 && <span className="text-xs text-muted">L'ordre saisi sert de point de comparaison</span>}
           </div>
           {form.stops.length > 0 && (
@@ -109,7 +109,7 @@ export default function Planner() {
               </p>
             </div>
           ) : (
-            <p className="text-sm text-muted">Maximum de 6 étapes atteint.</p>
+            <p className="text-sm text-muted">Maximum de 8 étapes atteint.</p>
           )}
         </section>
 
