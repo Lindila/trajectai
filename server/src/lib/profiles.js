@@ -114,17 +114,26 @@ export const CATEGORIES = {
   },
 };
 
+const CLOSED = Object.freeze({ closed: true });
+
 export function hoursFor(category, dayIndex) {
   const h = CATEGORIES[category]?.hours;
   if (!h) return null;
   const slot = dayIndex === 6 ? h.sun : dayIndex === 5 ? h.sat : h.week;
-  if (slot === null) return { closed: true };
+  if (slot === null) return CLOSED;
   return { open: toMin(slot[0]), close: toMin(slot[1]) };
 }
 
+// Mis en cache : l'optimiseur convertit les mêmes horaires des millions de fois.
+const minCache = new Map();
 export const toMin = (hhmm) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
+  let v = minCache.get(hhmm);
+  if (v === undefined) {
+    const [h, m] = hhmm.split(':').map(Number);
+    v = h * 60 + m;
+    if (minCache.size < 1000) minCache.set(hhmm, v);
+  }
+  return v;
 };
 
 export const fmtTime = (min) => {

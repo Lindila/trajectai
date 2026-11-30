@@ -1,5 +1,5 @@
 // Moteur d'optimisation explicable de TrajectAI.
-// Pour 2 à 6 étapes, toutes les permutations sont évaluées (au plus 720) : le résultat est
+// Pour 2 à 8 étapes, toutes les permutations sont évaluées (au plus 40 320) : le résultat est
 // exact, reproductible, et chaque choix peut être justifié par des chiffres.
 import { CATEGORIES, CO2_KG_PER_KM, COST, MODES, fmtTime, hoursFor, toMin } from './profiles.js';
 import { exposure, isRainy } from './weather.js';
@@ -18,13 +18,16 @@ const WEATHER_WEIGHT = 1.5;
 export const shoppingMinutes = (n) => Math.min(90, Math.round(6 + 1.3 * n));
 const TRANSIT_WALK_BELOW_M = 700;
 
-function permutations(items) {
-  if (items.length <= 1) return [items];
-  const out = [];
-  items.forEach((item, i) => {
-    for (const rest of permutations([...items.slice(0, i), ...items.slice(i + 1)])) out.push([item, ...rest]);
-  });
-  return out;
+// Passe à la permutation suivante dans l'ordre lexicographique, sur place (sans allouer de tableaux).
+function nextPermutation(a) {
+  let i = a.length - 2;
+  while (i >= 0 && a[i] >= a[i + 1]) i--;
+  if (i < 0) return false;
+  let j = a.length - 1;
+  while (a[j] <= a[i]) j--;
+  [a[i], a[j]] = [a[j], a[i]];
+  for (let l = i + 1, r = a.length - 1; l < r; l++, r--) [a[l], a[r]] = [a[r], a[l]];
+  return true;
 }
 
 // Facteur de congestion dérivé du taux d'occupation réel des capteurs routiers parisiens.
@@ -47,7 +50,8 @@ function busyAt(category, minute) {
 }
 
 // Simule une journée dans un ordre donné. `order` contient des index de `stops`.
-export function evaluate(order, ctx) {
+// lite = true : calcule seulement le score (utilisé pour comparer les milliers d'ordres possibles).
+export function evaluate(order, ctx, lite = false) {
   const { stops, matrix, mode, dayIndex, departMin, returnToStart, trafficFactor } = ctx;
   const weatherAt = ctx.weatherAt || (() => null);
   let weatherPenalty = 0;
@@ -119,21 +123,21 @@ export function evaluate(order, ctx) {
     const queue = def.maxQueue * busy;
 
     let stepViolation = 0;
-    const warnings = [];
-    if (l.rainy) warnings.push(`Pluie probable pendant ce trajet ${l.legMode === 'bike' ? 'à vélo' : 'à pied'} (${l.rainy.pop} %).`);
+    const warnings = lite ? null : [];
+    if (l.rainy) warnings?.push(`Pluie probable pendant ce trajet ${l.legMode === 'bike' ? 'à vélo' : 'à pied'} (${l.rainy.pop} %).`);
     if (stop.constraint?.type === 'before') {
       const limit = toMin(stop.constraint.time);
       if (arrival > limit) {
         stepViolation += arrival - limit;
-        warnings.push(`Arrivée prévue à ${fmtTime(arrival)}, après la limite de ${fmtTime(limit)}.`);
+        warnings?.push(`Arrivée prévue à ${fmtTime(arrival)}, après la limite de ${fmtTime(limit)}.`);
       }
     }
     if (hours?.closed) {
       stepViolation += 600;
-      warnings.push(`${def.label} habituellement fermé(e) ce jour-là.`);
+      warnings?.push(`${def.label} habituellement fermé(e) ce jour-là.`);
     } else if (hours && start + queue + duration > hours.close) {
       stepViolation += start + queue + duration - hours.close;
-      warnings.push(`Risque de trouver porte close : fermeture habituelle à ${fmtTime(hours.close)}.`);
+      warnings?.push(`Risque de trouver porte close : fermeture habituelle à ${fmtTime(hours.close)}.`);
     }
     violation += stepViolation;
 
@@ -146,7 +150,7 @@ export function evaluate(order, ctx) {
     totals.cost += l.cost;
     totals.co2 += l.co2;
 
-    steps.push({
+    if (!lite) steps.push({
       id: stop.id,
       label: stop.label,
       category: cat,
@@ -185,11 +189,14 @@ export function evaluate(order, ctx) {
     totals.km += l.km;
     totals.cost += l.cost;
     totals.co2 += l.co2;
-    end = { arrivalMin: arrival, arrival: fmtTime(arrival), legMin: Math.round(l.minutes), legKm: Math.round(l.km * 10) / 10, rainy: Boolean(l.rainy) };
+    if (!lite) end = { arrivalMin: arrival, arrival: fmtTime(arrival), legMin: Math.round(l.minutes), legKm: Math.round(l.km * 10) / 10, rainy: Boolean(l.rainy) };
     t = arrival;
   }
 
   if (mode === 'transit') totals.cost = Math.min(totals.cost, COST.transitDayCap);
+  const w = PRIORITY_WEIGHTS[ctx.priority];
+  const score = w.t * (t - departMin) + w.c * totals.cost + w.e * totals.co2 + VIOLATION_WEIGHT * violation + weatherPenalty;
+  if (lite) return { score };
 
   const result = {
     order: order.map((i) => stops[i].id),
@@ -209,19 +216,22 @@ export function evaluate(order, ctx) {
     rainExposedMin: Math.round(rainExposedMin),
     feasible: violation < 1,
   };
-  const w = PRIORITY_WEIGHTS[ctx.priority];
-  result.score = w.t * (t - departMin) + w.c * totals.cost + w.e * totals.co2 + VIOLATION_WEIGHT * violation + weatherPenalty;
+  result.score = score;
   return result;
 }
 
 export function optimize(ctx) {
-  const indexes = ctx.stops.map((_, i) => i);
+  const order = ctx.stops.map((_, i) => i);
   let best = null;
-  for (const order of permutations(indexes)) {
-    const r = evaluate(order, ctx);
-    if (!best || r.score < best.score - 1e-9) best = r;
-  }
-  return best;
+  let bestScore = Infinity;
+  do {
+    const { score } = evaluate(order, ctx, true);
+    if (best === null || score < bestScore - 1e-9) {
+      best = order.slice();
+      bestScore = score;
+    }
+  } while (nextPermutation(order));
+  return evaluate(best, ctx);
 }
 
 // Explications en langage clair, une phrase principale par étape.

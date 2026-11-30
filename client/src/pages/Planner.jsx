@@ -96,7 +96,7 @@ export default function Planner() {
               ))}
             </ol>
           )}
-          {form.stops.length < 6 ? (
+          {form.stops.length < 8 ? (
             <div>
               <PlaceSearch
                 favorites={favorites}

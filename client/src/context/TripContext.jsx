@@ -89,7 +89,7 @@ export function TripProvider({ children }) {
   const addStop = useCallback(
     (place) =>
       setForm((f) =>
-        f.stops.length >= 6
+        f.stops.length >= 8
           ? {}
           : {
               stops: [
@@ -198,7 +198,7 @@ export function TripProvider({ children }) {
       const near = formRef.current.start || undefined;
       const added = [];
       for (const s of list) {
-        if (formRef.current.stops.length + added.length >= 6) break;
+        if (formRef.current.stops.length + added.length >= 8) break;
         try {
           // « les courses » : on cherche le supermarché le plus proche, pas un commerce nommé « Courses ».
           const query = s.category === 'supermarche' && /^(faire )?(les |des )?courses$/i.test(s.query.trim()) ? 'supermarché' : s.query;

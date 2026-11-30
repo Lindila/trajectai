@@ -28,7 +28,7 @@ function normConstraint(c) {
 // Étapes dictées : on ne garde que des champs simples et bornés.
 function cleanStops(value) {
   if (!Array.isArray(value)) return null;
-  const stops = value.slice(0, 6).map((v) => ({
+  const stops = value.slice(0, 8).map((v) => ({
     query: String(v?.query || '').trim().slice(0, 100),
     category: CATEGORY_IDS.includes(v?.category) ? v.category : 'autre',
     constraint: normConstraint(v?.constraint),
