@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTrip } from '../context/TripContext';
+import LivingStreet from '../components/LivingStreet';
 
 const STEPS = [
   { title: 'Lister', text: "Saisissez vos démarches de la journée, dans n'importe quel ordre." },
@@ -26,10 +27,10 @@ const STEPS = [
 ];
 
 const PREVIEW = [
-  { n: 1, label: 'Première intervention', note: '8 rue du Général Renault, Paris 11e', color: '#e0508f' },
-  { n: 2, label: 'Fournisseur', note: '52 rue Rambuteau, Paris 3e', color: '#16a34a' },
-  { n: 3, label: 'Deuxième intervention', note: '20 bis avenue Parmentier, Paris 11e', color: '#f59e0b' },
-  { n: 4, label: 'Autres interventions', note: 'Trois rendez-vous à organiser', color: '#7c5cf0' },
+  { n: 1, label: 'Mairie du 11e', note: 'Place Léon Blum, Clairval', color: '#0f1b3d' },
+  { n: 2, label: 'Monoprix Voltaire', note: 'Boulevard Voltaire, Clairval', color: '#0f1b3d' },
+  { n: 3, label: 'Point relais Oberkampf', note: 'Rue Oberkampf, Clairval', color: '#0f1b3d' },
+  { n: 4, label: 'École Keller', note: 'Sortie des enfants, pas avant 16h30', color: '#0f1b3d' },
 ];
 
 export default function Landing() {
@@ -41,7 +42,7 @@ export default function Landing() {
       <section className="relative overflow-hidden">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-10 pb-14 sm:px-6 lg:grid-cols-2 lg:pt-20 lg:pb-24">
           <div className="animate-fade-up">
-            <p className="text-sm font-bold tracking-wider text-brand-700 uppercase">Paris · Mobilité du quotidien</p>
+            <p className="text-sm font-bold tracking-wider text-brand-700 uppercase">Clairval · Mobilité du quotidien</p>
             <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
               Milo organise vos trajets,
               <br />
@@ -58,9 +59,9 @@ export default function Landing() {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event('traject:voice-open'))}
-                className="btn-ghost !border-cheap-50 !bg-cheap-50 !px-7 !py-4 text-base !text-cheap-600 hover:!border-cheap-500 hover:!bg-cheap-100"
+                className="btn-ghost !border-brand-50 !bg-brand-50 !px-7 !py-4 text-base !text-brand-700 hover:!border-brand-500 hover:!bg-brand-100"
               >
-                <Mic size={19} className="text-cheap-600" /> Dicter ma journée
+                <Mic size={19} className="text-brand-700" /> Dicter ma journée
               </button>
             </div>
             <div className="mt-3">
@@ -68,19 +69,19 @@ export default function Landing() {
                 ou voir un exemple <ArrowRight size={15} />
               </Link>
             </div>
-            <div className="mt-8 flex items-center gap-5 text-cheap-600">
+            <div className="mt-8 flex items-center gap-5 text-brand-700">
               {[Car, Bus, Bike, Footprints].map((I, i) => (
                 <I key={i} size={22} />
               ))}
-              <span className="text-sm text-muted">4 modes comparés · données ouvertes de Paris</span>
+              <span className="text-sm text-muted">4 modes comparés · données ouvertes de Clairval</span>
             </div>
           </div>
 
           <div className="rounded-3xl bg-brand-50 p-4 animate-fade-up [animation-delay:120ms] sm:p-6">
             <div className="card w-full p-5 sm:p-7">
               <div className="mb-5 flex items-center justify-between gap-3">
-                <div><p className="text-xs font-bold tracking-wider text-brand-700 uppercase">Une journée avec Milo</p><p className="mt-1 text-xl font-extrabold">La tournée de Karim</p></div>
-                <span className="chip bg-cheap-50 text-cheap-600">Exemple</span>
+                <div><p className="text-xs font-bold tracking-wider text-brand-700 uppercase">Une journée avec Milo</p><p className="mt-1 text-xl font-extrabold">La journée de Karim</p></div>
+                <span className="chip bg-brand-50 text-brand-700">Exemple</span>
               </div>
               <ol className="space-y-3">
                 {PREVIEW.map((p) => (
@@ -95,7 +96,7 @@ export default function Landing() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-4 text-xs text-muted">Interventions fictives · Adresses de lieux publics réels</p>
+              <p className="mt-4 text-xs text-muted">Lieux réels · Exemple de journée</p>
             </div>
           </div>
         </div>
@@ -109,8 +110,8 @@ export default function Landing() {
         </div>
         <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {STEPS.map(({ title, text }, i) => (
-            <div key={title} className={`rounded-2xl border p-4 sm:p-5 ${i % 2 ? 'border-cheap-50 bg-cheap-50' : 'border-brand-100 bg-brand-50/60'}`}>
-              <span className={`text-sm font-bold ${i % 2 ? 'text-cheap-600' : 'text-brand-700'}`}>0{i + 1}</span>
+            <div key={title} className={`rounded-2xl border p-4 sm:p-5 ${i % 2 ? 'border-brand-50 bg-brand-50' : 'border-brand-100 bg-brand-50/60'}`}>
+              <span className={`text-sm font-bold ${i % 2 ? 'text-brand-700' : 'text-brand-700'}`}>0{i + 1}</span>
               <h3 className="mt-1 text-lg font-extrabold">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
             </div>
@@ -122,21 +123,21 @@ export default function Landing() {
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         <div className="grid gap-4 md:grid-cols-5">
           <div className="flex flex-col justify-center md:col-span-2 md:pr-6">
-            <p className="text-sm font-bold tracking-wider text-brand-600 uppercase">Pensé pour Paris</p>
+            <p className="text-sm font-bold tracking-wider text-brand-600 uppercase">Pensé pour Clairval</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight">Métro, Vélib', bus ou à pied : on compare pour vous.</h2>
             <p className="mt-4 text-muted">
-              TrajectAI s'appuie sur les données ouvertes de la Ville de Paris : capteurs de trafic, stations Vélib' en temps réel et émissions de CO₂ de
+              TrajectAI s'appuie sur les données ouvertes de la Ville de Clairval : capteurs de trafic, stations Vélib' en temps réel et émissions de CO₂ de
               l'ADEME. Le bon mode dépend de l'heure, de la météo et de vos étapes.
             </p>
           </div>
-          <img src="/photos/metro.webp" alt="Entrée de la station de métro Nationale, ligne 6, à Paris" loading="lazy" width="800" height="1115" className="aspect-[4/5] w-full rounded-3xl object-cover md:col-span-1 md:aspect-auto md:h-full" />
+          <img src="/photos/metro.webp" alt="Entrée de la station de métro Nationale, ligne 6, à Clairval" loading="lazy" width="800" height="1115" className="aspect-[4/5] w-full rounded-3xl object-cover md:col-span-1 md:aspect-auto md:h-full" />
           <img src="/photos/velib.webp" alt="Station Vélib' avec une rangée de vélos en libre-service" loading="lazy" width="800" height="1200" className="aspect-[4/5] w-full rounded-3xl object-cover md:col-span-2 md:aspect-auto md:h-96" />
         </div>
       </section>
 
       {/* IA vocale + dashboard */}
       <section className="mx-auto grid max-w-7xl gap-4 px-4 pb-16 sm:px-6 lg:grid-cols-2">
-        <div className="card flex flex-col !border-cheap-50 !bg-cheap-50 p-7">
+        <div className="card flex flex-col !border-brand-50 !bg-brand-50 p-7">
           <Bot size={28} className="text-brand-700" />
           <h3 className="mt-5 text-2xl font-extrabold">Milo, votre copilote IA</h3>
           <p className="mt-2 text-muted">
@@ -157,11 +158,11 @@ export default function Landing() {
             ))}
           </div>
         </div>
-        <div className="card flex flex-col p-7">
+        <div className="card flex flex-col !border-brand-50 !bg-brand-50 p-7">
           <BarChart3 size={28} className="text-brand-700" />
           <h3 className="mt-5 text-2xl font-extrabold">La mobilité de ma ville, en clair</h3>
           <p className="mt-2 text-muted">
-            Trafic heure par heure mesuré par les capteurs de la Ville de Paris, Vélib' disponibles en temps réel, émissions de CO₂ par mode selon l'ADEME.
+            Trafic heure par heure mesuré par les capteurs de la Ville de Clairval, Vélib' disponibles en temps réel, émissions de CO₂ par mode selon l'ADEME.
           </p>
           <Link to="/ville" className="btn-ghost mt-auto w-fit !mt-6">
             Explorer le dashboard <ArrowRight size={17} />
@@ -193,6 +194,10 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <LivingStreet />
+      </div>
 
       {/* Slogan */}
       <section className="bg-ink py-20 text-white">

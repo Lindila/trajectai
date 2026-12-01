@@ -11,6 +11,9 @@ export const PRIORITY_WEIGHTS = {
   co2: { t: 0.15, c: 1, e: 40 },
 };
 const VIOLATION_WEIGHT = 50;
+// Étape prioritaire : chaque minute de retard avant d'y arriver « coûte » 3 minutes dans le score.
+// Assez fort pour la placer en tête, mais bien moins qu'une contrainte horaire (50).
+const IMPORTANT_WEIGHT = 3;
 // Une minute à vélo ou à pied sous la pluie « coûte » 1,5 minute dans le score.
 const WEATHER_WEIGHT = 1.5;
 
@@ -55,6 +58,7 @@ export function evaluate(order, ctx, lite = false) {
   const { stops, matrix, mode, dayIndex, departMin, returnToStart, trafficFactor } = ctx;
   const weatherAt = ctx.weatherAt || (() => null);
   let weatherPenalty = 0;
+  let importantPenalty = 0;
   let rainExposedMin = 0;
   let t = departMin;
   let prev = 0; // index 0 = point de départ
@@ -101,6 +105,7 @@ export function evaluate(order, ctx, lite = false) {
     const l = leg(prev, idx + 1, t);
     let arrival = t + l.minutes;
     if (mode === 'car' && l.km > 0) arrival += MODES.car.parkingSearchMin;
+    if (stop.important) importantPenalty += IMPORTANT_WEIGHT * (arrival - departMin);
 
     const hours = hoursFor(cat, (dayIndex + Math.floor(arrival / 1440)) % 7);
     let start = arrival;
@@ -155,6 +160,7 @@ export function evaluate(order, ctx, lite = false) {
       label: stop.label,
       category: cat,
       categoryLabel: def.label,
+      important: Boolean(stop.important),
       lat: stop.lat,
       lon: stop.lon,
       constraint: stop.constraint?.type && stop.constraint.type !== 'none' ? stop.constraint : null,
@@ -195,7 +201,7 @@ export function evaluate(order, ctx, lite = false) {
 
   if (mode === 'transit') totals.cost = Math.min(totals.cost, COST.transitDayCap);
   const w = PRIORITY_WEIGHTS[ctx.priority];
-  const score = w.t * (t - departMin) + w.c * totals.cost + w.e * totals.co2 + VIOLATION_WEIGHT * violation + weatherPenalty;
+  const score = w.t * (t - departMin) + w.c * totals.cost + w.e * totals.co2 + VIOLATION_WEIGHT * violation + weatherPenalty + importantPenalty;
   if (lite) return { score };
 
   const result = {
@@ -256,6 +262,13 @@ export function explain(plan, ctx) {
     }
     if (step.constraint?.type === 'after') {
       reasons.push(`Pas avant ${step.constraint.time.replace(':', 'h')}, comme vous l'avez demandé.`);
+    }
+    if (step.important) {
+      reasons.push(
+        i === 0
+          ? `Étape prioritaire : placée en premier, arrivée à ${step.arrival}.`
+          : `Étape prioritaire : placée le plus tôt possible compte tenu de vos contraintes, arrivée à ${step.arrival}.`,
+      );
     }
 
     if (def.maxQueue > 0) {

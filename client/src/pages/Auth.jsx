@@ -27,6 +27,8 @@ const translate = (msg) => {
   if (/already registered/i.test(msg)) return 'Un compte existe déjà avec cet email.';
   if (/email not confirmed/i.test(msg)) return 'Confirmez votre email via le lien reçu avant de vous connecter.';
   if (/rate limit/i.test(msg)) return 'Trop de tentatives, réessayez dans quelques minutes.';
+  if (/failed to fetch|network|load failed/i.test(msg))
+    return 'Le service de comptes est momentanément indisponible. Vous pouvez utiliser TrajectAI sans compte en attendant.';
   return msg;
 };
 
@@ -79,12 +81,12 @@ export default function Auth() {
   return (
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[0.9fr_1.1fr]">
       <aside className="relative overflow-hidden rounded-3xl bg-ink p-7 text-white sm:p-10">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-cheap-500 text-ink"><Sparkles size={23} /></span>
-        <p className="mt-8 text-xs font-bold tracking-widest text-[#ffbd64] uppercase">Votre espace personnel</p>
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-500 text-ink"><Sparkles size={23} /></span>
+        <p className="mt-8 text-xs font-bold tracking-widest text-brand-400 uppercase">Votre espace personnel</p>
         <h1 className="mt-3 text-3xl leading-tight font-extrabold sm:text-4xl">Vos habitudes, à portée de main.</h1>
         <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">Retrouvez les lieux qui comptent pour vous et préparez votre prochaine journée en quelques gestes.</p>
         <div className="mt-8 space-y-3">
-          {[[MapPin, 'Vos lieux favoris', 'Maison, travail ou école, tout simplement.'], [Heart, 'Vos préférences', 'Vos choix de transport et de priorité.'], [ShieldCheck, 'Vous gardez le contrôle', 'Choisissez les informations à enregistrer.']].map(([Icon, title, text]) => <div key={title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><Icon size={19} className="mt-0.5 shrink-0 text-[#ffbd64]" /><div><p className="text-sm font-bold">{title}</p><p className="mt-1 text-xs leading-relaxed text-white/65">{text}</p></div></div>)}
+          {[[MapPin, 'Vos lieux favoris', 'Maison, travail ou école, tout simplement.'], [Heart, 'Vos préférences', 'Vos choix de transport et de priorité.'], [ShieldCheck, 'Vous gardez le contrôle', 'Choisissez les informations à enregistrer.']].map(([Icon, title, text]) => <div key={title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><Icon size={19} className="mt-0.5 shrink-0 text-brand-400" /><div><p className="text-sm font-bold">{title}</p><p className="mt-1 text-xs leading-relaxed text-white/65">{text}</p></div></div>)}
         </div>
       </aside>
       <div className="card animate-fade-up p-6 sm:p-9">
@@ -196,9 +198,9 @@ export default function Auth() {
             </form>
           </>
         )}
-        <div className="mt-6 rounded-2xl border border-cheap-50 bg-cheap-50 p-4">
-          <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-cheap-600"><UserRound size={19} /></span><div><p className="font-bold">Découvrir le profil de Karim</p><p className="mt-1 text-xs leading-relaxed text-muted">Un compte fictif pour explorer l’application, sans inscription.</p></div></div>
-          <button type="button" onClick={() => { startDemo(); navigate('/compte'); }} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-cheap-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-cheap-700">Essayer le profil de démonstration <ArrowRight size={16} /></button>
+        <div className="mt-6 rounded-2xl border border-brand-50 bg-brand-50 p-4">
+          <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700"><UserRound size={19} /></span><div><p className="font-bold">Découvrir le profil de Karim</p><p className="mt-1 text-xs leading-relaxed text-muted">Un compte fictif pour explorer l’application, sans inscription.</p></div></div>
+          <button type="button" onClick={() => { startDemo(); navigate('/compte'); }} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-700">Essayer le profil de démonstration <ArrowRight size={16} /></button>
         </div>
         <p className="mt-5 flex items-center gap-2 text-xs text-muted"><ShieldCheck size={14} className="text-brand-600" /> Vous pouvez aussi planifier vos trajets sans compte.</p>
       </div>

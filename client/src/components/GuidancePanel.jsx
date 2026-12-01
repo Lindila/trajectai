@@ -6,6 +6,7 @@ import { CheckCircle2, Flag, LocateFixed, Navigation, PartyPopper, Play, Square 
 import { speak } from '../lib/speech';
 import { voiceOn } from '../lib/speech';
 import { CATEGORIES, fmtDuration } from '../lib/constants';
+import { googleMapsTo, wazeTo } from '../lib/gps';
 
 const ARRIVAL_RADIUS_M = 80;
 
@@ -197,6 +198,15 @@ export default function GuidancePanel({ result, guidance, arrive, stop, onPositi
         >
           <Play size={17} /> {sim ? 'Simulation en cours' : 'Simuler le trajet (démo)'}
         </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
+        <span className="text-xs font-semibold text-muted">Itinéraire détaillé :</span>
+        <a href={googleMapsTo(target, result.mode)} target="_blank" rel="noopener noreferrer" className="chip border border-brand-100 bg-brand-50 !py-1.5 text-brand-800 hover:bg-brand-100">
+          Google Maps
+        </a>
+        <a href={wazeTo(target)} target="_blank" rel="noopener noreferrer" className="chip border border-sky-100 bg-sky-50 !py-1.5 text-sky-800 hover:bg-sky-100">
+          Waze
+        </a>
       </div>
       {gpsError && <p className="px-5 pb-3 text-xs text-red-600">{gpsError}</p>}
       <div className="flex items-center justify-between border-t border-line px-5 py-3 text-xs text-muted">

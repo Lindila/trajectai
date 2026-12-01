@@ -1,9 +1,101 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Clock, Euro, History as HistoryIcon, Leaf, Loader2, MapPinned, RotateCw, ShieldCheck, Star, Trash2 } from 'lucide-react';
+import { ArrowRight, CalendarClock, Clock, Euro, History as HistoryIcon, Leaf, Loader2, MapPinned, Pencil, RotateCw, ShieldCheck, Star, Trash2 } from 'lucide-react';
 import { readSavings, useTrip } from '../context/TripContext';
 import { MODES, fmtDuration, fmtEuro, fmtKg } from '../lib/constants';
 import { clearMemory, memoryOn, removeTrip, savedTrips, setMemoryOn, updateTrip } from '../lib/memory';
+import { plannedDays, removePlanned } from '../lib/planning';
+
+function usePlanned() {
+  const [days, setDays] = useState(plannedDays);
+  useEffect(() => {
+    const sync = () => setDays(plannedDays());
+    window.addEventListener('traject:planned', sync);
+    return () => window.removeEventListener('traject:planned', sync);
+  }, []);
+  return days;
+}
+
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function PlannedSection() {
+  const days = usePlanned();
+  const { loadDay, optimize } = useTrip();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+  if (!days.length) return null;
+  const today = todayIso();
+
+  const open = (d) => {
+    loadDay(d);
+    navigate('/planifier');
+  };
+  const compute = async (d) => {
+    setBusy(d.id);
+    setError(null);
+    loadDay(d);
+    try {
+      await optimize();
+      navigate('/trajet');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section>
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold">
+        <CalendarClock size={20} className="text-brand-600" /> Journées prévues
+      </h2>
+      {error && <p className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <ul className="space-y-3">
+        {days.map((d) => {
+          const past = d.date < today;
+          const isToday = d.date === today;
+          return (
+            <li key={d.id} className={`card border-l-0 p-4 ${isToday ? 'ring-2 ring-brand-100' : ''}`}>
+              <div className="flex items-start gap-3">
+                <span className={`flex w-14 shrink-0 flex-col items-center rounded-xl py-1.5 ${past ? 'bg-canvas text-muted' : 'bg-brand-50 text-brand-700'}`}>
+                  <span className="text-[11px] font-bold uppercase">{new Date(`${d.date}T12:00`).toLocaleDateString('fr-FR', { weekday: 'short' })}</span>
+                  <span className="text-xl leading-none font-extrabold">{Number(d.date.slice(8, 10))}</span>
+                  <span className="text-[11px]">{new Date(`${d.date}T12:00`).toLocaleDateString('fr-FR', { month: 'short' })}</span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{d.name || `${d.stops.length} étapes`}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted">{d.stops.map((s) => s.label).join(' · ')}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    Départ {d.time?.replace(':', 'h')} {isToday && <strong className="text-brand-700">· aujourd’hui</strong>}
+                    {past && <strong> · date passée, sera recalculée pour aujourd’hui</strong>}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button type="button" disabled={busy === d.id} onClick={() => compute(d)} className="btn-primary flex-1 !py-2.5 text-sm">
+                  {busy === d.id ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />} Calculer
+                </button>
+                <button type="button" onClick={() => open(d)} className="btn-ghost !px-3 !py-2.5 text-sm" aria-label="Modifier cette journée">
+                  <Pencil size={16} />
+                </button>
+                <button type="button" onClick={() => removePlanned(d.id)} className="btn-ghost !px-3 !py-2.5 text-sm" aria-label="Supprimer cette journée prévue">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 flex items-center gap-2 text-xs text-muted">
+        <ShieldCheck size={14} className="text-brand-600" /> Journées prévues stockées uniquement sur cet appareil.
+      </p>
+    </section>
+  );
+}
 
 function useTrips() {
   const [state, setState] = useState(() => ({ on: memoryOn(), trips: savedTrips() }));
@@ -30,6 +122,7 @@ function TripCard({ trip, onRelaunch, busy }) {
           <ModeIcon size={19} />
         </span>
         <div className="min-w-0 flex-1">
+          {trip.name && <p className="font-extrabold text-brand-700">{trip.name}</p>}
           <p className="text-sm leading-snug font-semibold">{route.join(' → ')}</p>
           <p className="mt-0.5 text-xs text-muted">{fmtDate(trip.date, trip.time)}</p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -116,6 +209,8 @@ export default function History() {
           Planifier une nouvelle journée <ArrowRight size={18} />
         </Link>
       )}
+
+      <PlannedSection />
 
       {!on ? (
         <section className="card p-6 text-center">

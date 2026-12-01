@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, House, Loader2, Pencil, Plus, ShieldCheck, SlidersHorizontal, Wand2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, BookmarkPlus, Check, House, Loader2, Pencil, Plus, ShieldCheck, SlidersHorizontal, Tag, Wand2 } from 'lucide-react';
+import { savePlanned } from '../lib/planning';
 import PlaceSearch from '../components/PlaceSearch';
 import StopRow from '../components/StopRow';
 import TripMap from '../components/TripMap';
+import LivingStreet from '../components/LivingStreet';
 import { ModePicker, PriorityPicker } from '../components/Pickers';
 import { useTrip, readSavings } from '../context/TripContext';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +18,7 @@ export default function Planner() {
   const navigate = useNavigate();
   const [editStart, setEditStart] = useState(false);
   const [localError, setLocalError] = useState(null);
+  const [planned, setPlanned] = useState(false);
   const savings = readSavings();
   const favorites = prefs?.save_favorites ? prefs.favorites || [] : [];
 
@@ -36,6 +39,12 @@ export default function Planner() {
   };
 
   const canSubmit = form.start && form.stops.length >= 2 && !trip.loading;
+
+  const planLater = () => {
+    setLocalError(null);
+    if (savePlanned(form)) setPlanned(true);
+    else setLocalError("Impossible d'enregistrer sur cet appareil (navigation privée ?).");
+  };
 
   return (
     <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-10">
@@ -105,7 +114,7 @@ export default function Planner() {
                 onSelect={(p) => trip.addStop(p)}
               />
               <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-                <Plus size={13} /> Le type de lieu est détecté automatiquement ; ajoutez une contrainte avec le bouton <SlidersHorizontal size={13} className="inline" />.
+                <Plus size={13} /> Le type de lieu est détecté automatiquement ; contrainte horaire ou étape prioritaire avec le bouton <SlidersHorizontal size={13} className="inline" />.
               </p>
             </div>
           ) : (
@@ -113,18 +122,36 @@ export default function Planner() {
           )}
         </section>
 
+        {/* Nom de la journée */}
+        <label className="mb-6 block">
+          <span className="label">Nom de la journée (facultatif)</span>
+          <span className="relative block">
+            <Tag size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+            <input
+              className="input !pl-10"
+              maxLength={60}
+              placeholder="Ex. : Mercredi des enfants"
+              value={form.name || ''}
+              onChange={(e) => {
+                setPlanned(false);
+                setForm({ name: e.target.value });
+              }}
+            />
+          </span>
+        </label>
+
         {/* Date / heure */}
-        <section className="mb-6 grid min-w-0 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2 sm:gap-3">
+        <section className="mb-6 grid min-w-0 grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-3">
           <label className="min-w-0">
-            <span className="label !text-[10px] !leading-4 sm:!text-xs">Date</span>
+            <span className="label">Date</span>
             <span className="relative block">
-              <input type="date" className="input min-w-0 !px-1.5 text-[13px] sm:!px-3 sm:text-sm" value={form.date} onChange={(e) => setForm({ date: e.target.value })} required />
+              <input type="date" className="input min-w-0" value={form.date} onChange={(e) => setForm({ date: e.target.value })} required />
             </span>
           </label>
           <label className="min-w-0">
-            <span className="label whitespace-nowrap !text-[10px] !leading-4 sm:!text-xs">Heure de départ</span>
+            <span className="label">Heure de départ</span>
             <span className="relative block">
-              <input type="time" className="input min-w-0 !px-1.5 text-[13px] sm:!px-3 sm:text-sm" value={form.time} onChange={(e) => setForm({ time: e.target.value })} required />
+              <input type="time" className="input min-w-0" value={form.time} onChange={(e) => setForm({ time: e.target.value })} required />
             </span>
           </label>
         </section>
@@ -164,6 +191,21 @@ export default function Planner() {
             {!form.start ? 'Indiquez votre départ' : 'Ajoutez au moins 2 étapes'} pour lancer l'optimisation.
           </p>
         )}
+        {form.start && form.stops.length >= 2 && (
+          planned ? (
+            <p className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-700">
+              <Check size={16} /> Journée enregistrée pour le{' '}
+              {new Date(`${form.date}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} ·{' '}
+              <Link to="/mes-trajets" className="font-bold underline">
+                voir mes journées prévues
+              </Link>
+            </p>
+          ) : (
+            <button type="button" onClick={planLater} className="btn-ghost mt-3 w-full !py-3 text-sm">
+              <BookmarkPlus size={17} /> Enregistrer pour un autre jour
+            </button>
+          )
+        )}
         <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted">
           <ShieldCheck size={14} className="text-brand-600" /> Calculé puis effacé : aucun historique de trajet n'est conservé.
         </p>
@@ -174,7 +216,7 @@ export default function Planner() {
           <TripMap start={form.start} stops={form.stops} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="card !border-cheap-50 !bg-cheap-50 p-5">
+          <div className="card p-5">
             <p className="text-sm font-bold">Comment Milo prépare votre trajet</p>
             <ul className="mt-3 space-y-2 text-sm text-muted">
               <li>• Teste tous les ordres possibles (jusqu'à 720)</li>
@@ -203,6 +245,9 @@ export default function Planner() {
           </div>
         </div>
       </aside>
+
+      <LivingStreet className="lg:col-span-2" stops={form.stops} fast={trip.loading} />
+
     </div>
   );
 }

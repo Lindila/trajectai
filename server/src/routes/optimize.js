@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { CATEGORIES, MODES, toMin } from '../lib/profiles.js';
-import { routeGeometry, transitMatrixFromCar, travelMatrix } from '../lib/routing.js';
+import { routeGeometry, travelMatrix } from '../lib/routing.js';
 import { departureTip, evaluate, explain, gainsBetween, makeTrafficFactor, optimize, optimizeAlternatives } from '../lib/optimizer.js';
-import { getTrafficForPlanning } from '../lib/opendata.js';
+import { getTraffic } from '../lib/opendata.js';
 import { getDayForecast, isRainy, makeWeatherAt } from '../lib/weather.js';
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -25,6 +25,8 @@ const schema = z.object({
         id: z.string().min(1).max(40),
         ...place,
         category: z.enum(Object.keys(CATEGORIES)).default('autre'),
+        // Étape prioritaire : l'usager veut la faire le plus tôt possible.
+        important: z.boolean().optional(),
         duration: z.number().int().min(0).max(480).optional(),
         // Liste de courses : seul le nombre d'articles influence le calcul.
         items: z.array(z.string().trim().min(1).max(60)).max(80).optional(),
@@ -54,14 +56,14 @@ optimizeRouter.post('/', async (req, res, next) => {
     const dayIndex = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // 0 = lundi
 
     const points = [input.start, ...input.stops];
-    const [traffic, forecast, carMatrix, bikeMatrix, walkMatrix] = await Promise.all([
-      getTrafficForPlanning(), getDayForecast(input.start.lat, input.start.lon, date),
-      travelMatrix(points, 'car'), travelMatrix(points, 'bike'), travelMatrix(points, 'walk'),
+    const [traffic, forecast, carMatrix, transitMatrix, bikeMatrix, walkMatrix] = await Promise.all([
+      getTraffic(), getDayForecast(input.start.lat, input.start.lon, date),
+      travelMatrix(points, 'car'), travelMatrix(points, 'transit'), travelMatrix(points, 'bike'), travelMatrix(points, 'walk'),
     ]);
     const weatherAt = makeWeatherAt(forecast);
     const trafficFactor = makeTrafficFactor(traffic);
     const matrixModes = ['car', 'transit', 'bike', 'walk'];
-    const matrices = { car: carMatrix, transit: transitMatrixFromCar(carMatrix), bike: bikeMatrix, walk: walkMatrix };
+    const matrices = { car: carMatrix, transit: transitMatrix, bike: bikeMatrix, walk: walkMatrix };
 
     const ctxFor = (mode) => ({
       stops: input.stops,

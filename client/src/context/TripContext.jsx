@@ -18,6 +18,7 @@ const nextQuarter = () => {
 };
 
 const initialForm = () => ({
+  name: '',
   start: null,
   stops: [],
   date: today(),
@@ -152,6 +153,7 @@ export function TripProvider({ children }) {
           lat: s.lat,
           lon: s.lon,
           category: s.category,
+          ...(s.important ? { important: true } : {}),
           ...(s.duration != null && s.duration !== '' ? { duration: Number(s.duration) } : {}),
           constraint: s.constraint?.type && s.constraint.type !== 'none' ? s.constraint : { type: 'none' },
           ...(s.items?.length ? { items: s.items } : {}),
@@ -180,6 +182,7 @@ export function TripProvider({ children }) {
     async (entry) => {
       const f = {
         ...formRef.current,
+        name: entry.name || '',
         start: entry.start,
         stops: entry.stops.map((s) => ({ ...s, id: uid(), constraint: s.constraint || { type: 'none' } })),
         date: today(),
@@ -195,6 +198,27 @@ export function TripProvider({ children }) {
     },
     [optimize],
   );
+
+  // Journée prévue ou reçue par lien de partage : on remplit le formulaire avec SA date (sans calculer).
+  const loadDay = useCallback((entry) => {
+    const d = entry.date && entry.date >= today() ? entry.date : today();
+    const f = {
+      ...initialForm(),
+      name: entry.name || '',
+      start: entry.start,
+      stops: entry.stops.map((s) => ({ ...s, id: uid(), constraint: s.constraint || { type: 'none' } })),
+      date: d,
+      time: entry.time || nextQuarter(),
+      mode: entry.mode || 'transit',
+      priority: entry.priority || 'time',
+      returnToStart: entry.returnToStart ?? true,
+    };
+    touched.current = true;
+    formRef.current = f;
+    setFormState(f);
+    setResult(null);
+    setGuidance(null);
+  }, []);
 
   // Étapes dictées à l'assistant : chaque lieu est cherché près du départ (ou de Paris), puis ajouté.
   const addStopsFromAI = useCallback(
@@ -311,6 +335,7 @@ export function TripProvider({ children }) {
     optimize,
     loadDemo,
     loadTrip,
+    loadDay,
     addStopsFromAI,
     clearTrip,
     result,

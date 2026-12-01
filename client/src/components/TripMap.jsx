@@ -11,8 +11,28 @@ function pinIcon({ color, content, active = false, done = false }) {
     className: 'traject-marker',
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    html: `<div style="width:${size}px;height:${size}px;border-radius:999px;background:${done ? '#94a3b8' : color};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 4px 14px rgba(15,27,61,.35);${active ? 'outline:4px solid rgba(26,168,108,.35);' : ''}">${content}</div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:999px;background:${done ? '#1aa86c' : color};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 4px 14px rgba(15,27,61,.35);${active ? 'outline:4px solid rgba(26,168,108,.35);' : ''}">${done ? CHECK : content}</div>`,
   });
+}
+
+const CHECK =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>';
+
+// Coupe le tracé au point le plus proche de la dernière étape faite : partie parcourue / partie restante.
+function splitAt(geometry, stops, doneUntil) {
+  if (!geometry?.length || doneUntil <= 0) return null;
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+  let from = 0;
+  let idx = 0;
+  for (let k = 0; k < Math.min(doneUntil, stops.length); k++) {
+    const target = [stops[k].lat, stops[k].lon];
+    let best = from;
+    for (let i = from; i < geometry.length; i++) if (d2(geometry[i], target) < d2(geometry[best], target)) best = i;
+    idx = best;
+    from = best;
+  }
+  if (doneUntil >= stops.length) return { done: geometry, rest: [] };
+  return { done: geometry.slice(0, idx + 1), rest: geometry.slice(idx) };
 }
 
 const homeIcon = () =>
@@ -36,6 +56,7 @@ function FitBounds({ points }) {
 
 export default function TripMap({ start, stops = [], geometry, activeIndex = -1, doneUntil = -1, livePosition, className = '' }) {
   const all = useMemo(() => [...(start ? [[start.lat, start.lon]] : []), ...stops.map((s) => [s.lat, s.lon])], [start, stops]);
+  const split = useMemo(() => splitAt(geometry, stops, doneUntil), [geometry, stops, doneUntil]);
 
   return (
     <MapContainer center={PARIS} zoom={13} scrollWheelZoom className={`h-full w-full ${className}`} zoomControl={false} attributionControl>
@@ -49,7 +70,16 @@ export default function TripMap({ start, stops = [], geometry, activeIndex = -1,
       {geometry?.length > 1 && (
         <>
           <Polyline positions={geometry} pathOptions={{ color: '#0f1b3d', weight: 10, opacity: 0.12 }} />
-          <Polyline positions={geometry} pathOptions={{ color: '#1aa86c', weight: 5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }} />
+          {split ? (
+            <>
+              {split.rest.length > 1 && (
+                <Polyline positions={split.rest} pathOptions={{ color: '#0f1b3d', weight: 4, opacity: 0.55, dashArray: '2 9', lineCap: 'round' }} />
+              )}
+              <Polyline positions={split.done} pathOptions={{ color: '#1aa86c', weight: 6, opacity: 1, lineCap: 'round', lineJoin: 'round' }} />
+            </>
+          ) : (
+            <Polyline positions={geometry} pathOptions={{ color: '#1aa86c', weight: 5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }} />
+          )}
         </>
       )}
       {start && (
@@ -65,7 +95,7 @@ export default function TripMap({ start, stops = [], geometry, activeIndex = -1,
           <Marker
             key={s.id || i}
             position={[s.lat, s.lon]}
-            icon={pinIcon({ color: cat.color, content: i + 1, active: i === activeIndex, done: i < doneUntil })}
+            icon={pinIcon({ color: '#0f1b3d', content: i + 1, active: i === activeIndex, done: i < doneUntil })}
             zIndexOffset={i === activeIndex ? 1000 : 0}
           >
             <Tooltip direction="top" offset={[0, -18]}>

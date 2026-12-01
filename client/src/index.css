@@ -18,10 +18,8 @@
   --color-brand-700: #0d7349;
 
   --color-cheap-50: #fff5e6;
-  --color-cheap-100: #ffe3b8;
   --color-cheap-500: #f59e0b;
   --color-cheap-600: #d97f06;
-  --color-cheap-700: #995000;
 
   --color-eco-50: #e9f8f0;
 
@@ -177,6 +175,103 @@ body {
 }
 .leaflet-popup-content-wrapper {
   border-radius: 14px;
+}
+
+/* ---------- Mascotte Traject (copilote) ---------- */
+.mascot-body {
+  transform-origin: 50% 100%;
+  animation: mascot-bob 2.6s ease-in-out infinite;
+}
+.mascot-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: mascot-blink 4.2s infinite;
+}
+.mascot-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-shadow 2.6s ease-in-out infinite;
+}
+.mascot[data-state='alert'] .mascot-body {
+  animation: mascot-hop 0.5s ease-out 3;
+}
+.mascot[data-state='think'] .mascot-body {
+  animation: mascot-bob 0.9s ease-in-out infinite;
+}
+.mascot-bubble {
+  transform-origin: 100% 100%;
+  animation: mascot-pop 0.35s ease-out both;
+}
+.mascot-dot {
+  animation: mascot-think 1s infinite;
+}
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes mascot-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.22; }
+  50% { transform: scaleX(0.8); opacity: 0.12; }
+}
+@keyframes mascot-hop {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-12px) scaleY(1.05); }
+  70% { transform: translateY(0) scaleY(0.92); }
+  100% { transform: translateY(0); }
+}
+@keyframes mascot-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes mascot-think {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* ---------- Rue vivante (bas de Planifier et de l'accueil) ---------- */
+.street-walker {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  animation: street-cross linear infinite;
+}
+.street-fast .street-walker {
+  animation-duration: 4s !important;
+}
+.street-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: street-step 0.5s ease-in-out infinite alternate;
+}
+.street-leg-b {
+  animation-delay: -0.5s;
+}
+.street-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: street-spin 0.6s linear infinite;
+}
+.street-pin {
+  animation: street-drop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes street-cross {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(calc(100vw + 20px)); }
+}
+@keyframes street-step {
+  from { transform: rotate(-22deg); }
+  to { transform: rotate(22deg); }
+}
+@keyframes street-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes street-drop {
+  from { transform: translateY(-40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

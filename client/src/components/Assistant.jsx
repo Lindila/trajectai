@@ -6,6 +6,7 @@ import { Keyboard, MessageSquareText, Mic, MicOff, Send, Volume2, VolumeX, X } f
 import { api } from '../lib/api';
 import { canListen, getRecognition, setVoiceOn, speak, stopSpeaking, voiceOn } from '../lib/speech';
 import { useTrip } from '../context/TripContext';
+import Mascot from './Mascot';
 
 const PAGES = { planner: '/planifier', dashboard: '/ville', privacy: '/confidentialite', account: '/compte', history: '/mes-trajets' };
 const PAGE_NAMES = {
@@ -51,6 +52,21 @@ function Orb({ state, size = 'h-56 w-56', onClick, label }) {
 export default function Assistant() {
   const [chatOpen, setChatOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  // Sur téléphone, les boutons flottants s'effacent quand on descend dans la page
+  // (pour ne pas cacher le contenu) et reviennent dès qu'on remonte.
+  const [fabHidden, setFabHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (window.innerWidth >= 768 || y < 80) setFabHidden(false);
+      else if (y > last + 6) setFabHidden(true);
+      else if (y < last - 6) setFabHidden(false);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [orbState, setOrbState] = useState('idle');
   const [transcript, setTranscript] = useState('');
   const [messages, setMessages] = useState([WELCOME]);
@@ -71,6 +87,83 @@ export default function Assistant() {
   tripRef.current = trip;
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
+
+  // ---------- Mascotte copilote : elle prévient d'elle-même, sans jamais insister ----------
+  const [tip, setTip] = useState(null); // { text, alert, think }
+  const tipTimer = useRef(null);
+  const showTip = useCallback((next, ms = 7000) => {
+    clearTimeout(tipTimer.current);
+    setTip(next);
+    if (ms) tipTimer.current = setTimeout(() => setTip(null), ms);
+  }, []);
+  useEffect(() => () => clearTimeout(tipTimer.current), []);
+
+  // Accueil : une seule fois par visite, sur l'accueil ou la page Planifier.
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem('traject-hello') === '1';
+    } catch {
+      /* stockage indisponible : on salue quand même une fois */
+    }
+    if (seen || !['/', '/planifier'].includes(pathRef.current)) return undefined;
+    // Marqué « vu » seulement quand la bulle s'affiche vraiment.
+    const t = setTimeout(() => {
+      try {
+        sessionStorage.setItem('traject-hello', '1');
+      } catch {
+        /* ignore */
+      }
+      showTip({ text: 'Bonjour ! Dites-moi vos démarches, je trouve le meilleur ordre.', alert: true });
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [showTip]);
+
+  // Calcul en cours, puis résultat (et conseil météo s'il y en a un).
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (trip.loading) {
+      wasLoading.current = true;
+      showTip({ text: 'Je teste tous les ordres possibles…', think: true }, 0);
+      return undefined;
+    }
+    if (!wasLoading.current) return undefined;
+    wasLoading.current = false;
+    const r = trip.result;
+    if (!r) {
+      setTip(null);
+      return undefined;
+    }
+    const m = r.gains?.minutes;
+    showTip({ text: !r.manual && m > 0 ? `C'est prêt : ${m} min gagnées avec cet ordre !` : 'Votre journée est prête.', alert: true });
+    const rec = r.weather?.recommended;
+    if (rec && !rec.isCurrent) {
+      const t = setTimeout(() => showTip({ text: rec.reason, alert: true }, 9000), 7500);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [trip.loading, trip.result, showTip]);
+
+  // Guidage : bravo à chaque étape faite.
+  const lastIndex = useRef(null);
+  useEffect(() => {
+    const g = trip.guidance;
+    if (!g || !trip.result) {
+      lastIndex.current = null;
+      return;
+    }
+    if (g.done) {
+      if (lastIndex.current !== 'done') showTip({ text: 'Journée terminée, bravo ! Vos trajets ne sont pas conservés.', alert: true });
+      lastIndex.current = 'done';
+      return;
+    }
+    if (lastIndex.current !== null && g.index > lastIndex.current) {
+      const steps = trip.result.plan.steps;
+      const next = steps[g.index];
+      showTip({ text: next ? `Bravo, étape faite ! Prochaine : ${next.label}, vers ${next.arrival}.` : 'Bravo ! Il ne reste que le retour.', alert: true });
+    }
+    lastIndex.current = g.index;
+  }, [trip.guidance, trip.result, showTip]);
 
   useEffect(() => {
     api.assistantStatus().then(setEngine).catch(() => setEngine({ ai: false, model: 'hors ligne' }));
@@ -269,23 +362,54 @@ export default function Assistant() {
     <>
       {/* Boutons flottants : orbe vocale (principale) et chat */}
       {!voiceOpen && !chatOpen && (
-        <div className="fixed right-4 bottom-24 z-[1100] flex flex-col items-center gap-3 md:right-6 md:bottom-6">
+        <div
+          className={`fixed right-4 bottom-24 z-[1100] flex flex-col items-center gap-3 transition-all duration-300 md:right-6 md:bottom-6 ${
+            fabHidden ? 'pointer-events-none translate-y-6 opacity-0' : ''
+          }`}
+        >
           <button
             type="button"
             onClick={() => setChatOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-cheap-50 bg-cheap-50 text-cheap-600 shadow-card transition hover:border-cheap-500 hover:bg-cheap-100"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-brand-50 bg-brand-50 text-brand-700 shadow-card transition hover:border-brand-500 hover:bg-brand-100"
             aria-label="Écrire à Milo"
             title="Écrire à Milo"
           >
             <MessageSquareText size={19} />
           </button>
-          <div className={`rounded-full ${trip.guidance && !trip.guidance.done ? 'animate-pulse-ring' : ''}`}>
-            <Orb
-              state="idle"
-              size="h-16 w-16"
-              label="Parler à Milo"
-              onClick={() => window.dispatchEvent(new Event('traject:voice-open'))}
-            />
+          <div className="relative">
+            {tip && (
+              <button
+                type="button"
+                key={tip.text}
+                onClick={() => setTip(null)}
+                className="mascot-bubble absolute right-full bottom-7 mr-2 w-52 rounded-2xl rounded-br-md border border-line bg-white px-3 py-2 text-left text-xs leading-snug font-semibold text-ink shadow-card sm:w-60"
+                aria-label={`${tip.text} (fermer)`}
+              >
+                {tip.think && (
+                  <span className="mr-1.5 inline-flex gap-0.5 align-middle" aria-hidden="true">
+                    {[0, 150, 300].map((d) => (
+                      <span key={d} className="mascot-dot inline-block h-1.5 w-1.5 rounded-full bg-brand-500" style={{ animationDelay: `${d}ms` }} />
+                    ))}
+                  </span>
+                )}
+                {tip.text}
+              </button>
+            )}
+            <span className="sr-only" role="status">
+              {tip?.text || ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setTip(null);
+                window.dispatchEvent(new Event('traject:voice-open'));
+              }}
+              className="block h-16 w-14 drop-shadow-md transition hover:scale-105 md:h-[74px] md:w-16"
+              aria-label="Parler à Milo"
+              title="Parler à Milo"
+            >
+              <Mascot state={trip.loading ? 'think' : tip?.alert ? 'alert' : 'idle'} className="h-full w-full" />
+            </button>
           </div>
         </div>
       )}

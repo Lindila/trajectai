@@ -33,7 +33,7 @@ export async function getDayForecast(lat, lon, date) {
     end_date: date,
   });
   try {
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: AbortSignal.timeout(2500) });
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`météo HTTP ${res.status}`);
     const h = (await res.json()).hourly;
     const hours = h.time.map((_, i) => ({

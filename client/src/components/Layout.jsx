@@ -56,7 +56,7 @@ export default function Layout() {
           </nav>
           <Link
             to={user ? '/compte' : '/connexion'}
-            className="inline-flex items-center gap-2 rounded-full border border-cheap-50 bg-cheap-50 px-4 py-2 text-sm font-semibold text-cheap-600 transition hover:border-cheap-500 hover:bg-cheap-100"
+            className="inline-flex items-center gap-2 rounded-full border border-brand-50 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition hover:border-brand-500 hover:bg-brand-100"
           >
             <UserRound size={18} />
             <span className="hidden sm:inline">{user ? 'Mon profil' : 'Se connecter'}</span>

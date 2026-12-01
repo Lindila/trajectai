@@ -108,3 +108,22 @@ test('la liste de courses allonge le temps au supermarché', () => {
   explain(r, withList);
   assert.ok(step.reasons.some((x) => /20 articles/.test(x)));
 });
+
+test('une étape prioritaire passe en premier', () => {
+  const free = stops.map((s) => ({ ...s, constraint: { type: 'none' } }));
+  const normal = optimize(ctx({ stops: free }));
+  const target = normal.order[normal.order.length - 1];
+  const withPriority = free.map((s) => (s.id === target ? { ...s, important: true } : s));
+  const best = optimize(ctx({ stops: withPriority }));
+  assert.equal(best.order[0], target);
+  explain(best, ctx({ stops: withPriority }));
+  assert.match(best.steps[0].reasons.join(' '), /prioritaire/);
+});
+
+test("une étape prioritaire ne fait pas rater « école avant 8h30 »", () => {
+  const withPriority = stops.map((s) => (s.id === 'mairie' ? { ...s, important: true } : s));
+  const best = optimize(ctx({ stops: withPriority }));
+  assert.ok(best.feasible);
+  const ecole = best.steps.find((s) => s.id === 'ecole');
+  assert.ok(ecole.arrivalMin <= 8 * 60 + 30);
+});

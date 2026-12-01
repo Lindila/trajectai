@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarPlus,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -15,13 +17,19 @@ import {
   Loader2,
   MessageCircle,
   Navigation,
+  Map as MapIcon,
   RotateCcw,
+  Star,
+  Timer,
   Trash2,
   TrendingDown,
   Users,
   Share2,
   Sparkles,
 } from 'lucide-react';
+import { downloadIcs } from '../lib/agenda';
+import { shareUrl } from '../lib/share';
+import { googleMapsRoute } from '../lib/gps';
 import TripMap from '../components/TripMap';
 import TransitDetails from '../components/TransitDetails';
 import GuidancePanel from '../components/GuidancePanel';
@@ -31,9 +39,9 @@ import { useTrip } from '../context/TripContext';
 import { CATEGORIES, MODES, PRIORITIES, fmtDuration, fmtEuro, fmtKg } from '../lib/constants';
 import { openAssistant } from '../lib/speech';
 
-function Stat({ icon: Icon, value, label, tone }) {
+function Stat({ icon: Icon, value, label, tone, bg = 'bg-canvas' }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-canvas px-3 py-3 sm:px-4">
+    <div className={`flex flex-col gap-1 rounded-2xl px-3 py-3 sm:px-4 ${bg}`}>
       <span className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
         <Icon size={18} className={tone} />
         <span className="text-base font-extrabold tracking-tight whitespace-nowrap sm:text-xl">{value}</span>
@@ -43,13 +51,19 @@ function Stat({ icon: Icon, value, label, tone }) {
   );
 }
 
+const OPTION_CARDS = [
+  { tag: 'fastest', title: 'Plus rapide', icon: Timer, cls: 'border-brand-100 bg-brand-50/60', badge: 'bg-brand-500', metric: (t) => fmtDuration(t.durationMin) },
+  { tag: 'cheapest', title: 'Moins cher', icon: Euro, cls: 'border-cheap-50 bg-cheap-50/70', badge: 'bg-cheap-500', metric: (t) => fmtEuro(t.cost) },
+  { tag: 'greenest', title: 'Moins polluant', icon: Leaf, cls: 'border-brand-100 bg-eco-50', badge: 'bg-brand-700', metric: (t) => fmtKg(t.co2) },
+];
+
 export default function Result() {
   const trip = useTrip();
   const { result, loading, guidance } = trip;
   const navigate = useNavigate();
   const [livePos, setLivePos] = useState(null);
   const [err, setErr] = useState(null);
-  const [shareStatus, setShareStatus] = useState('');
+  const [shared, setShared] = useState(null);
   const [weight, setWeight] = useState('70');
   const onPosition = useCallback((p) => setLivePos(p), []);
 
@@ -68,10 +82,8 @@ export default function Result() {
     );
   }
 
-  const { plan, gains, options } = result;
+  const { plan, gains, tags, options } = result;
   const steps = plan.steps;
-  const comparisonPool = options.some((o) => o.feasible) ? options.filter((o) => o.feasible) : options;
-  const best = (key) => Math.min(...comparisonPool.map((o) => o.totals[key]));
   const ModeIcon = MODES[result.mode].icon;
   const run = async (overrides) => {
     setErr(null);
@@ -89,16 +101,27 @@ export default function Result() {
   };
   const inGuidance = guidance && !guidance.done;
   const activeIndex = guidance ? guidance.index : -1;
+  // Étapes déjà faites pendant le guidage (toutes quand la journée est terminée).
+  const doneUntil = guidance ? (guidance.done ? steps.length : guidance.index) : -1;
+  const dayName = trip.form.name?.trim();
+
+  // Partage sans stockage : la journée voyage dans le lien. Le formulaire reprend l'ordre affiché.
   const share = async () => {
-    const text = `Mon itinéraire TrajectAI\nDépart : ${result.startPlace.label}\n${steps.map((s, i) => `${i + 1}. ${s.label} — arrivée estimée ${s.arrival}`).join('\n')}${result.returnToStart ? `\nRetour : ${result.startPlace.label}` : ''}`;
+    const byId = Object.fromEntries(trip.form.stops.map((s) => [s.id, s]));
+    const ordered = steps.map((s) => byId[s.id]).filter(Boolean);
+    const url = shareUrl({ ...trip.form, stops: ordered.length === steps.length ? ordered : trip.form.stops });
     try {
-      if (navigator.share) await navigator.share({ title: 'Mon itinéraire TrajectAI', text });
-      else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-        setShareStatus('Itinéraire copié : vous pouvez le coller dans un message.');
-      } else setShareStatus('Le partage n’est pas disponible sur ce navigateur.');
+      if (navigator.share) {
+        await navigator.share({ title: dayName || 'Ma journée TrajectAI', text: 'Voici ma journée organisée avec TrajectAI', url });
+        setShared('Lien partagé.');
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShared('Lien copié : collez-le dans un SMS, un e-mail ou WhatsApp.');
+      }
     } catch (e) {
-      if (e.name !== 'AbortError') setShareStatus('Impossible de partager cet itinéraire.');
+      if (e?.name !== 'AbortError') {
+        window.prompt('Copiez ce lien pour partager la journée :', url);
+      }
     }
   };
   const googleMaps = (point) => `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `${point.lat},${point.lon}`, travelmode: 'driving', dir_action: 'navigate' })}`;
@@ -112,8 +135,8 @@ export default function Result() {
             start={result.startPlace}
             stops={steps}
             geometry={result.geometry}
-            activeIndex={activeIndex}
-            doneUntil={guidance ? guidance.index : -1}
+            activeIndex={inGuidance ? activeIndex : -1}
+            doneUntil={doneUntil}
             livePosition={livePos}
           />
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex items-center justify-between p-3">
@@ -145,6 +168,7 @@ export default function Result() {
           ) : null}
 
           <section className="card p-5">
+            {dayName && <p className="mb-1 truncate text-sm font-bold text-brand-700">{dayName}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="text-xl font-extrabold">{result.manual ? 'Trajet personnalisé' : 'Trajet optimisé'}</h1>
               <span className="chip bg-brand-50 text-brand-700">
@@ -160,19 +184,14 @@ export default function Result() {
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
               <Stat icon={Clock} value={fmtDuration(plan.totals.durationMin)} label={`Fin à ${plan.totals.endTime}`} tone="text-ink" />
-              <Stat icon={Euro} value={fmtEuro(plan.totals.cost)} label="Coût estimé" tone="text-cheap-500" />
+              <Stat icon={Euro} value={fmtEuro(plan.totals.cost)} label="Coût estimé" tone="text-ink" />
               <Stat icon={Leaf} value={fmtKg(plan.totals.co2)} label="CO₂ estimé" tone="text-brand-600" />
             </div>
-            {['walk', 'bike'].includes(result.mode) && <div className="mt-4 rounded-2xl bg-cheap-50 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="flex items-center gap-2 text-sm font-bold text-cheap-600"><Flame size={17} /> Calories estimées</p><p className="mt-1 text-xs text-muted">Pendant les déplacements {result.mode === 'walk' ? 'à pied' : 'à vélo'} uniquement</p></div><strong className="text-xl text-cheap-600">{Number(weight) >= 20 && Number(weight) <= 300 ? `≈ ${Math.round((result.mode === 'walk' ? 3.8 : 6.8) * Number(weight) * plan.totals.travelMin / 60)} kcal` : '—'}</strong></div>
-              <label className="mt-3 flex items-center gap-2 text-xs text-muted">Poids utilisé <input type="number" min="20" max="300" value={weight} onChange={(e) => setWeight(e.target.value)} className="w-16 rounded-lg border border-cheap-100 bg-white px-2 py-1 text-sm text-ink" aria-label="Poids en kilogrammes pour l’estimation des calories" /> kg</label>
+            {['walk', 'bike'].includes(result.mode) && <div className="mt-4 rounded-2xl bg-brand-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="flex items-center gap-2 text-sm font-bold text-brand-700"><Flame size={17} /> Calories estimées</p><p className="mt-1 text-xs text-muted">Pendant les déplacements {result.mode === 'walk' ? 'à pied' : 'à vélo'} uniquement</p></div><strong className="text-xl text-brand-700">{Number(weight) >= 20 && Number(weight) <= 300 ? `≈ ${Math.round((result.mode === 'walk' ? 3.8 : 6.8) * Number(weight) * plan.totals.travelMin / 60)} kcal` : '—'}</strong></div>
+              <label className="mt-3 flex items-center gap-2 text-xs text-muted">Poids utilisé <input type="number" min="20" max="300" value={weight} onChange={(e) => setWeight(e.target.value)} className="w-16 rounded-lg border border-brand-100 bg-white px-2 py-1 text-sm text-ink" aria-label="Poids en kilogrammes pour l’estimation des calories" /> kg</label>
               <p className="mt-2 text-xs text-muted">Estimation indicative, repos compris ; l’effort réel peut varier. Indiquez un poids entre 20 et 300 kg, utilisé uniquement pour ce calcul. <a href="https://pacompendium.com/adult-compendium/" target="_blank" rel="noreferrer" className="underline">Méthode MET</a>.</p>
             </div>}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={share} className="btn-ghost !py-2 text-sm"><Share2 size={16} /> Partager mon itinéraire</button>
-              {result.mode === 'car' && <a className="btn-ghost !py-2 text-sm" href={googleMaps(steps[0])} target="_blank" rel="noreferrer"><Navigation size={16} /> Première étape dans Google Maps</a>}
-            </div>
-            {shareStatus && <p role="status" className="mt-2 text-xs text-brand-700">{shareStatus}</p>}
 
             {!result.manual && (gains.minutes > 0 || gains.euros > 0 || gains.co2 > 0) && (
               <div className="mt-4 flex items-start gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-brand-700">
@@ -233,39 +252,47 @@ export default function Result() {
             {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
           </section>
 
-          <section className="card p-5" aria-labelledby="comparer-modes">
-            <h2 id="comparer-modes" className="text-lg font-extrabold">Comparer les modes de transport</h2>
-            <p className="mt-1 text-sm text-muted">Milo calcule le meilleur ordre pour chaque mode. Choisissez-en un pour actualiser votre trajet.</p>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {options.map((o) => {
-                const Mode = MODES[o.mode].icon;
-                const current = o.mode === result.mode;
-                const eligible = comparisonPool.includes(o);
-                const highlights = [eligible && o.totals.durationMin === best('durationMin') && 'Plus rapide', eligible && Math.abs(o.totals.cost - best('cost')) < 0.01 && 'Moins cher', eligible && Math.abs(o.totals.co2 - best('co2')) < 0.01 && 'Moins polluant'].filter(Boolean);
-                return (
-                  <button key={o.mode} type="button" disabled={loading || current} onClick={() => run({ mode: o.mode })} aria-pressed={current} className={`rounded-2xl border-2 p-4 text-left transition ${current ? 'border-brand-500 bg-brand-50' : 'border-line bg-white hover:border-cheap-500'} disabled:cursor-default`}>
-                    <span className="flex items-center gap-2 font-extrabold"><Mode size={18} className={current ? 'text-brand-700' : 'text-cheap-600'} /> {o.label} {current && <span className="ml-auto text-xs font-semibold text-brand-700">Sélectionné</span>}</span>
-                    <span className="mt-2 block text-sm font-semibold">{fmtDuration(o.totals.durationMin)} · {fmtEuro(o.totals.cost)} · {fmtKg(o.totals.co2)} CO₂</span>
-                    {highlights.length > 0 && <span className="mt-1 block text-xs text-muted">{highlights.join(' · ')}</span>}
-                    {!o.feasible && <span className="mt-1 block text-xs font-semibold text-red-700">Certaines contraintes ne sont pas respectées.</span>}
-                  </button>
-                );
-              })}
+          {/* Emporter sa journée : agenda, partage, GPS */}
+          <section className="card p-5">
+            <h2 className="text-sm font-bold">Emporter ma journée</h2>
+            <p className="mb-3 text-xs text-muted">Rien n'est envoyé à nos serveurs : tout est préparé sur votre appareil.</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => downloadIcs({ name: dayName, date: trip.form.date, result })}
+                className="btn-ghost !justify-start !px-4 !py-3 text-sm"
+              >
+                <CalendarPlus size={18} /> Ajouter à mon agenda
+              </button>
+              <button type="button" onClick={share} className="btn-ghost !justify-start !px-4 !py-3 text-sm">
+                <Share2 size={18} /> Partager la journée
+              </button>
+              <a
+                href={googleMapsRoute(result.startPlace, steps, result.returnToStart, result.mode)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost !justify-start !px-4 !py-3 text-sm"
+              >
+                <MapIcon size={18} /> Ouvrir dans Google Maps
+              </a>
             </div>
-            <p className="mt-3 flex items-start gap-2 text-xs text-muted"><Info size={14} className="mt-0.5 shrink-0" /> Durée, prix et CO₂ estimés. Les transports en commun ne tiennent pas encore compte des horaires et perturbations en temps réel.</p>
-            <details className="mt-2 text-xs text-muted"><summary className="cursor-pointer font-semibold">Voir les sources</summary><p className="mt-2">Itinéraires : {result.sources.routing} ; trafic : {result.sources.traffic} ; émissions : {result.sources.co2}. Affluence : profils types modélisés.</p></details>
+            {shared && (
+              <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-brand-700" role="status">
+                <Check size={14} /> {shared}
+              </p>
+            )}
           </section>
 
           <WeatherCard weather={result.weather} currentMode={result.mode} loading={loading} onSwitch={(mode) => run({ mode })} />
 
           {result.alternatives?.length > 1 && (
-            <section className="card !border-cheap-50 !bg-cheap-50 p-5">
-              <h2 className="flex items-center gap-2 text-lg font-extrabold"><Sparkles size={19} className="text-cheap-600" /> Vos choix d’itinéraire</h2>
+            <section className="card p-5">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold"><Sparkles size={19} className="text-brand-700" /> Vos choix d’itinéraire</h2>
               <p className="mt-1 text-sm text-muted">Milo propose plusieurs ordres selon votre priorité. Les durées sont estimées.</p>
               <div className="mt-4 space-y-2">
                 {result.alternatives.map((option, i) => {
                   const current = option.order.join('|') === plan.order.join('|');
-                  return <button key={option.order.join('|')} type="button" disabled={loading} onClick={() => run({ order: option.order })} aria-pressed={current} className={`w-full rounded-2xl border p-3 text-left transition ${current ? 'border-brand-500 bg-brand-50' : 'border-cheap-100 bg-white hover:border-cheap-500'}`}>
+                  return <button key={option.order.join('|')} type="button" disabled={loading} onClick={() => run({ order: option.order })} aria-pressed={current} className={`w-full rounded-2xl border p-3 text-left transition ${current ? 'border-brand-500 bg-brand-50' : 'border-brand-100 bg-white hover:border-brand-500'}`}>
                     <span className="flex flex-wrap justify-between gap-2 font-bold"><span>{i === 0 ? 'Meilleur selon votre priorité' : `Option ${i + 1}`}{current ? ' · Sélectionné' : ''}</span><span>{fmtDuration(option.totals.durationMin)}</span></span>
                     <span className="mt-1 block text-xs text-muted">{option.order.map((id) => steps.find((s) => s.id === id)?.label).join(' → ')}</span>
                     {!option.feasible && <span className="mt-1 block text-xs text-red-700">Certaines contraintes ne sont pas respectées.</span>}
@@ -308,22 +335,31 @@ export default function Result() {
                 const cat = CATEGORIES[s.category] || CATEGORIES.autre;
                 const Icon = cat.icon;
                 const active = i === activeIndex && inGuidance;
+                const done = i < doneUntil;
                 return (
                   <li key={s.id} className="relative flex gap-3 pb-5">
-                    <span className="absolute top-[-20px] bottom-0 left-[17px] w-0.5 bg-line" aria-hidden="true" />
+                    <span className={`absolute top-[-20px] bottom-0 left-[17px] w-0.5 ${done ? 'bg-brand-500' : 'bg-line'}`} aria-hidden="true" />
                     <span
                       className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-white ${active ? 'ring-4 ring-brand-100' : ''}`}
-                      style={{ background: guidance && i < guidance.index ? '#94a3b8' : cat.color }}
+                      style={{ background: done ? '#1aa86c' : '#0f1b3d' }}
+                      aria-label={done ? `Étape ${i + 1} terminée` : undefined}
                     >
-                      {i + 1}
+                      {done ? <Check size={18} strokeWidth={3} /> : i + 1}
                     </span>
-                    <div className={`min-w-0 flex-1 rounded-2xl border p-3.5 ${active ? 'border-brand-400 bg-brand-50/40' : 'border-line'}`}>
+                    <div
+                      className={`min-w-0 flex-1 rounded-2xl border p-3.5 ${active ? 'border-brand-400 bg-brand-50/40' : done ? 'border-brand-100 bg-brand-50/60' : 'border-line bg-white'}`}
+                    >
+                      {done && (
+                        <p className="mb-1.5 flex items-center gap-1 text-xs font-bold text-brand-700">
+                          <Check size={13} strokeWidth={3} /> Étape terminée
+                        </p>
+                      )}
                       <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 font-bold">
-                            <Icon size={15} style={{ color: cat.color }} className="shrink-0" />
+                            <Icon size={15} className="shrink-0 text-muted" />
                             <span className="min-w-0 truncate">{s.label}</span>
-                            {result.mode === 'car' && <a href={googleMaps(s)} target="_blank" rel="noreferrer" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cheap-50 text-cheap-600 hover:bg-cheap-100" aria-label={`Ouvrir ${s.label} dans Google Maps`} title="Ouvrir dans Google Maps"><Navigation size={15} /></a>}
+                            {result.mode === 'car' && <a href={googleMaps(s)} target="_blank" rel="noreferrer" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100" aria-label={`Ouvrir ${s.label} dans Google Maps`} title="Ouvrir dans Google Maps"><Navigation size={15} /></a>}
                           </div>
                           <p className="mt-0.5 text-xs text-muted">
                             {s.legMode === 'walk' && result.mode !== 'walk' ? 'à pied' : MODES[result.mode].short.toLowerCase()} · {s.legMin} min ·{' '}
@@ -351,10 +387,15 @@ export default function Result() {
                           </div>
                         )}
                       </div>
-                      <details className="mt-2 rounded-xl bg-cheap-50 px-3 py-2 text-sm">
-                        <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-cheap-600"><Lightbulb size={15} /> Pourquoi cette étape ? <ChevronDown size={14} /></summary>
+                      <details className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm">
+                        <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-brand-700"><Lightbulb size={15} /> Pourquoi cette étape ? <ChevronDown size={14} /></summary>
                         <p className="mt-2 leading-relaxed text-ink/85">{s.explanation}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
+                        {s.important && (
+                          <span className="chip bg-brand-50 text-brand-700">
+                            <Star size={12} fill="currentColor" /> Prioritaire
+                          </span>
+                        )}
                         {s.queueMin > 0 && (
                           <span className={`chip ${s.busyPct >= 70 ? 'bg-red-50 text-red-700' : s.busyPct >= 40 ? 'bg-cheap-50 text-cheap-600' : 'bg-brand-50 text-brand-700'}`}>
                             <Users size={12} /> ~{s.queueMin} min d'attente · affluence {s.busyPct} %
@@ -408,6 +449,70 @@ export default function Result() {
                 </li>
               )}
             </ol>
+          </section>
+
+          {/* Comparaison */}
+          <section className="card p-5">
+            <h2 className="text-lg font-extrabold">Comparer les options</h2>
+            <p className="mb-4 text-sm text-muted">Meilleur ordre calculé pour chaque mode. Touchez une option pour l'appliquer.</p>
+            <div className="space-y-3">
+              {OPTION_CARDS.map(({ tag, title, icon: Icon, cls, badge, metric }) => {
+                const o = options.find((x) => x.mode === tags[tag]);
+                if (!o) return null;
+                const MIcon = MODES[o.mode].icon;
+                const current = o.mode === result.mode;
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => !current && run({ mode: o.mode })}
+                    className={`flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition hover:shadow-card ${cls} ${current ? 'ring-2 ring-ink' : ''}`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-center gap-2 font-extrabold">
+                        <Icon size={17} /> {title}
+                        {current && <span className="chip bg-ink !py-0.5 text-[10px] text-white">Actuel</span>}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
+                        <MIcon size={15} /> {o.label}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {fmtEuro(o.totals.cost)} · {fmtKg(o.totals.co2)} CO₂ · {String(o.totals.km).replace('.', ',')} km
+                      </p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-extrabold text-white ${badge}`}>{metric(o.totals)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <details className="mt-4 text-sm">
+              <summary className="cursor-pointer font-semibold text-muted">Voir tous les modes</summary>
+              <table className="mt-3 w-full text-left text-sm">
+                <thead className="text-xs text-muted">
+                  <tr>
+                    <th className="py-1 font-semibold">Mode</th>
+                    <th className="py-1 font-semibold">Durée</th>
+                    <th className="py-1 font-semibold">Coût</th>
+                    <th className="py-1 font-semibold">CO₂</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {options.map((o) => (
+                    <tr key={o.mode} className="border-t border-line">
+                      <td className="py-2 font-semibold">{o.label}</td>
+                      <td>{fmtDuration(o.totals.durationMin)}</td>
+                      <td>{fmtEuro(o.totals.cost)}</td>
+                      <td>{fmtKg(o.totals.co2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+            <p className="mt-4 flex items-start gap-2 rounded-xl bg-canvas px-3 py-2.5 text-xs text-muted">
+              <Info size={14} className="mt-0.5 shrink-0" />
+              Estimations : itinéraires {result.sources.routing}, trafic {result.sources.traffic}, émissions {result.sources.co2}. Affluence des lieux : profils types
+              modélisés.
+            </p>
           </section>
 
           <button

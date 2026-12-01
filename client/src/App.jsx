@@ -11,6 +11,7 @@ const Privacy = lazy(() => import('./pages/Privacy'));
 const Auth = lazy(() => import('./pages/Auth'));
 const Account = lazy(() => import('./pages/Account'));
 const History = lazy(() => import('./pages/History'));
+const Shared = lazy(() => import('./pages/Shared'));
 
 const Page = ({ children }) => (
   <Suspense
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="planifier" element={<Page><Planner /></Page>} />
         <Route path="trajet" element={<Page><Result /></Page>} />
         <Route path="mes-trajets" element={<Page><History /></Page>} />
+        <Route path="partage" element={<Page><Shared /></Page>} />
         <Route path="ville" element={<Page><Dashboard /></Page>} />
         <Route path="confidentialite" element={<Page><Privacy /></Page>} />
         <Route path="connexion" element={<Page><Auth /></Page>} />

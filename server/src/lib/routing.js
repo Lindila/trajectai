@@ -32,7 +32,7 @@ function estimateMatrix(points, mode) {
 export async function travelMatrix(points, mode) {
   const url = `${OSRM[mode].replace('{svc}', 'table')}${coords(points)}?annotations=duration,distance`;
   try {
-    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(3500) });
+    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
     const json = await res.json();
     if (json.code !== 'Ok') throw new Error(json.code);
     const { distances } = json;
@@ -63,7 +63,7 @@ export function transitMatrixFromCar(matrix) {
 export async function routeGeometry(points, mode) {
   const url = `${OSRM[mode].replace('{svc}', 'route')}${coords(points)}?overview=simplified&geometries=geojson`;
   try {
-    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(2500) });
+    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
     const json = await res.json();
     if (json.code !== 'Ok') throw new Error(json.code);
     return json.routes[0].geometry.coordinates.map(([lon, lat]) => [lat, lon]);

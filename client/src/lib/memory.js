@@ -69,13 +69,14 @@ export function saveTrip(form, result) {
   const entry = {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     savedAt: new Date().toISOString(),
+    name: form.name || '',
     date: form.date,
     time: form.time,
     mode: result.mode,
     priority: result.priority,
     returnToStart: form.returnToStart,
     start: form.start,
-    stops: form.stops.map(({ label, sub, lat, lon, category, constraint, duration, items }) => ({ label, sub, lat, lon, category, constraint, duration, items })),
+    stops: form.stops.map(({ label, sub, lat, lon, category, constraint, duration, items, important }) => ({ label, sub, lat, lon, category, constraint, duration, items, important })),
     order: result.plan.steps.map((s) => s.label),
     totals: result.plan.totals,
     gains: result.gains,
@@ -86,6 +87,7 @@ export function saveTrip(form, result) {
   const same = list.findIndex((t) => signature(t) === signature(entry));
   if (same >= 0) {
     entry.favorite = list[same].favorite;
+    entry.name = entry.name || list[same].name || '';
     list.splice(same, 1);
   }
   write(KEY_TRIPS, [entry, ...list].slice(0, MAX_TRIPS));

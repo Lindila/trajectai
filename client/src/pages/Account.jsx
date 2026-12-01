@@ -68,11 +68,12 @@ export default function Account() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
       <header className="overflow-hidden rounded-3xl bg-ink text-white shadow-card">
-        <div className="h-2 bg-cheap-500" />
+        <div className="h-2 bg-brand-500" />
+        
         <div className="flex flex-wrap items-center gap-4 p-6 sm:p-8">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cheap-50 text-cheap-600"><UserRound size={30} /></span>
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><UserRound size={30} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold tracking-wider text-[#ffbd64] uppercase">Mon espace TrajectAI</p>
+            <p className="text-xs font-bold tracking-wider text-brand-400 uppercase">Mon espace TrajectAI</p>
             <h1 className="mt-1 text-2xl font-extrabold">{isDemo ? 'Bonjour Karim !' : 'Mon profil'}</h1>
             <p className="truncate text-sm text-white/70">{user.email}</p>
           </div>
@@ -80,11 +81,11 @@ export default function Account() {
         </div>
       </header>
 
-      {isDemo && <div className="flex items-start gap-3 rounded-2xl border border-cheap-50 bg-cheap-50 p-4 text-sm"><Sparkles size={19} className="mt-0.5 shrink-0 text-cheap-600" /><p><strong>Profil de démonstration.</strong> Karim, 38 ans, est technicien de maintenance indépendant et père d’un enfant. Ses interventions sont fictives et utilisent des lieux publics réels. Vos modifications restent dans cet onglet et disparaissent à la déconnexion ou au rechargement.</p></div>}
+      {isDemo && <div className="flex items-start gap-3 rounded-2xl border border-brand-50 bg-brand-50 p-4 text-sm"><Sparkles size={19} className="mt-0.5 shrink-0 text-brand-700" /><p><strong>Profil de démonstration.</strong> Karim, 38 ans, habite Clairval et est père d’un enfant. Sa journée d’exemple utilise des lieux réels : mairie, courses, colis, sport et sortie d’école. Vos modifications restent dans cet onglet et disparaissent à la déconnexion ou au rechargement.</p></div>}
 
       {isDemo && <section className="card overflow-hidden p-6 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold tracking-wider text-cheap-600 uppercase">Une journée prête à explorer</p><h2 className="mt-1 text-xl font-extrabold">Ma tournée d’interventions</h2><p className="mt-1 text-sm text-muted">Cinq interventions fictives et un passage chez un fournisseur.</p></div><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cheap-50 text-cheap-600"><Route size={21} /></span></div>
-        <div className="mt-5 flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="chip bg-cheap-50 !py-2 text-cheap-600"><Home size={15} /> Départ</span><ArrowRight size={15} className="text-muted" /><span className="chip bg-brand-50 !py-2 text-brand-700"><MapPin size={15} /> Interventions</span><ArrowRight size={15} className="text-muted" /><span className="chip bg-canvas !py-2 text-ink"><MapPin size={15} /> Fournisseur</span></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold tracking-wider text-brand-700 uppercase">Une journée prête à explorer</p><h2 className="mt-1 text-xl font-extrabold">Ma journée à Clairval</h2><p className="mt-1 text-sm text-muted">Mairie, courses, point relais, sport, puis l’école à 16h30.</p></div><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><Route size={21} /></span></div>
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-sm font-semibold"><span className="chip bg-brand-50 !py-2 text-brand-700"><Home size={15} /> Départ</span><ArrowRight size={15} className="text-muted" /><span className="chip bg-brand-50 !py-2 text-brand-700"><MapPin size={15} /> 4 démarches</span><ArrowRight size={15} className="text-muted" /><span className="chip bg-canvas !py-2 text-ink"><MapPin size={15} /> École</span></div>
         <button type="button" onClick={() => { loadDemo(); navigate('/planifier'); }} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-bold text-white hover:bg-ink-2">Préparer cette journée <ArrowRight size={16} /></button>
       </section>}
 
@@ -147,7 +148,7 @@ export default function Account() {
             <ul className="grid gap-2 sm:grid-cols-2">
               {draft.favorites.map((f, i) => (
                 <li key={`${f.lat}-${i}`} className="flex items-center gap-3 rounded-xl border border-line bg-white p-3 text-ink">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cheap-50 text-cheap-600"><Star size={17} /></span><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{f.name || f.label}</span><span className="block truncate text-xs text-muted">{f.label}</span></span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Star size={17} /></span><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{f.name || f.label}</span><span className="block truncate text-xs text-muted">{f.label}</span></span>
                   <button
                     type="button"
                     onClick={() => save({ favorites: draft.favorites.filter((_, j) => j !== i) })}

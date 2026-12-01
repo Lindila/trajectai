@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, ShoppingBasket, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, ShoppingBasket, SlidersHorizontal, Star, Trash2, X } from 'lucide-react';
 import { CATEGORIES, shoppingMinutes } from '../lib/constants';
 
 // Liste de courses : chaque article ajoute du temps sur place, ce qui affine le calcul.
@@ -64,13 +64,18 @@ export default function StopRow({ stop, index, total, onChange, onRemove, onMove
   return (
     <li className="rounded-2xl border border-line bg-white transition hover:border-brand-100">
       <div className="flex items-center gap-3 px-3 py-2.5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${cat.color}1a`, color: cat.color }}>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "#f5f8fc", color: "#0f1b3d" }}>
           <Icon size={19} />
         </span>
         <button type="button" onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left" aria-expanded={open}>
           <span className="block truncate text-[15px] font-semibold">{stop.label}</span>
           <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
             <span>{cat.label}</span>
+            {stop.important && (
+              <span className="chip !px-2 !py-0.5 bg-brand-50 text-brand-700">
+                <Star size={11} fill="currentColor" /> prioritaire
+              </span>
+            )}
             {nItems > 0 && (
               <span className="chip !px-2 !py-0.5 bg-brand-50 text-brand-700">
                 <ShoppingBasket size={11} /> {nItems} article{nItems > 1 ? 's' : ''}
@@ -151,6 +156,22 @@ export default function StopRow({ stop, index, total, onChange, onRemove, onMove
               value={stop.duration ?? ''}
               onChange={(e) => onChange({ duration: e.target.value === '' ? null : Math.max(0, Math.min(480, Number(e.target.value))) })}
             />
+          </label>
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-canvas px-3 py-2.5 sm:col-span-3">
+            <input
+              type="checkbox"
+              className="h-5 w-5 shrink-0 accent-[#1aa86c]"
+              checked={Boolean(stop.important)}
+              onChange={(e) => onChange({ important: e.target.checked })}
+              aria-label={`Rendre ${stop.label} prioritaire`}
+            />
+            <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-ink">
+              <span className="flex items-center gap-1.5">
+                <Star size={16} className="text-brand-600" fill={stop.important ? 'currentColor' : 'none'} />
+                Étape prioritaire
+              </span>
+              <span className="text-xs font-normal text-muted">l'IA la place le plus tôt possible</span>
+            </span>
           </label>
         </div>
       )}

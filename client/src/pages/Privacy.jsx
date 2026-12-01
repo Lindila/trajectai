@@ -37,6 +37,10 @@ const SECTIONS = [
     d: 'Désactivés par défaut. Si vous les activez, vos trajets et adresses récentes sont enregistrés uniquement dans le navigateur de votre appareil : ils ne sont jamais envoyés à nos serveurs. Vous pouvez les effacer ou désactiver l’option à tout moment depuis « Mes trajets ».',
   },
   {
+    t: 'Journées prévues, agenda et partage',
+    d: 'Les journées que vous enregistrez « pour un autre jour » restent uniquement dans le navigateur de votre appareil. L’export vers votre agenda crée un fichier .ics directement sur votre appareil. Le lien « Partager la journée » contient la journée elle-même, après le « # » de l’adresse : cette partie n’est jamais envoyée à nos serveurs, et seules les personnes à qui vous envoyez le lien peuvent la voir.',
+  },
+  {
     t: '« Où suis-je ? » (caméra)',
     d: 'La caméra ne s’active que lorsque vous ouvrez cette fonction. L’image capturée est envoyée une seule fois à un modèle de vision open source (Qwen, via Groq) pour lire les plaques et enseignes, puis elle est oubliée : ni TrajectAI ni la page ne la conservent.',
   },
@@ -69,15 +73,15 @@ const SECTIONS = [
 export default function Privacy() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:py-14">
-      <div className="rounded-3xl border border-cheap-50 bg-cheap-50 p-6 sm:p-8">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-cheap-600"><ShieldCheck size={28} /></span>
-        <p className="mt-5 text-xs font-bold tracking-wider text-cheap-600 uppercase">Vos données, vos choix</p>
+      <div className="rounded-3xl border border-brand-50 bg-brand-50 p-6 sm:p-8">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-brand-700"><ShieldCheck size={28} /></span>
+        <p className="mt-5 text-xs font-bold tracking-wider text-brand-700 uppercase">Vos données, vos choix</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Politique de confidentialité</h1>
         <p className="mt-3 text-lg text-muted">En français clair : ce que TrajectAI garde, ce qu’il ne garde pas, et vos droits.</p>
       </div>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <section className="card !border-brand-100 !bg-brand-50 p-6">
+        <section className="card p-6">
           <h2 className="flex items-center gap-2 font-extrabold"><FileLock2 size={19} className="text-brand-700" /> Ce que nous conservons</h2>
           <ul className="mt-4 space-y-3">
             {KEPT.map(([t, d]) => (
@@ -91,12 +95,12 @@ export default function Privacy() {
             ))}
           </ul>
         </section>
-        <section className="card !border-cheap-50 !bg-cheap-50 p-6">
-          <h2 className="flex items-center gap-2 font-extrabold"><EyeOff size={19} className="text-cheap-600" /> Ce que nous ne conservons pas</h2>
+        <section className="card p-6">
+          <h2 className="flex items-center gap-2 font-extrabold"><EyeOff size={19} className="text-brand-700" /> Ce que nous ne conservons pas</h2>
           <ul className="mt-4 space-y-3">
             {NEVER.map((t) => (
               <li key={t} className="flex gap-3 text-sm">
-                <X size={18} className="mt-0.5 shrink-0 text-cheap-600" />
+                <X size={18} className="mt-0.5 shrink-0 text-brand-700" />
                 {t}
               </li>
             ))}
@@ -107,7 +111,7 @@ export default function Privacy() {
       <div className="mt-8 space-y-4">
         {SECTIONS.map(({ t, d }, index) => (
           <section key={t} className="card p-6">
-            <h2 className="flex items-center gap-3 font-extrabold"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${index % 2 ? 'bg-brand-50 text-brand-700' : 'bg-cheap-50 text-cheap-600'}`}>{String(index + 1).padStart(2, '0')}</span>{t}</h2>
+            <h2 className="flex items-center gap-3 font-extrabold"><span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${index % 2 ? 'bg-brand-50 text-brand-700' : 'bg-brand-50 text-brand-700'}`}>{String(index + 1).padStart(2, '0')}</span>{t}</h2>
             <p className="mt-2 leading-relaxed text-muted">{d}</p>
           </section>
         ))}

@@ -153,7 +153,7 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
       <header className="mb-8 max-w-3xl animate-fade-up">
-        <span className="chip bg-brand-50 text-brand-700">Données ouvertes · Ville de Paris</span>
+        <span className="chip bg-brand-50 text-brand-700">Données ouvertes · Ville de Clairval</span>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">La mobilité de ma ville</h1>
         <p className="mt-3 text-muted">
           Les données qui alimentent l'IA de TrajectAI, rendues lisibles pour tous : quand circuler, où trouver un vélo, et quel mode pollue le moins.
@@ -183,7 +183,7 @@ export default function Dashboard() {
           tone="bg-blue-50 text-blue-700"
           label="Vélib' disponibles"
           value={velibTotals ? fmtNum(velibTotals.mechanical + velibTotals.ebike) : '…'}
-          hint="En ce moment, dans Paris"
+          hint="En ce moment, dans Clairval"
         />
         <Kpi icon={Leaf} tone="bg-brand-50 text-brand-700" label={`CO₂ évité en vélo sur ${km} km`} value={co2 ? `${fmtNum(carVsBike)} g` : '…'} hint="Par rapport à une voiture thermique" />
       </div>
@@ -260,7 +260,7 @@ export default function Dashboard() {
         <ChartCard
           title="Quand la ville est-elle saturée ?"
           subtitle="Taux d'occupation moyen des routes (%), par jour et par heure. Plus c'est foncé, plus ça bouchonne."
-          source={traffic && `${traffic.source} · heure de Paris`}
+          source={traffic && `${traffic.source} · heure locale`}
         >
           {traffic ? (
             <div>
@@ -410,7 +410,7 @@ export default function Dashboard() {
                   <CartesianGrid vertical={false} stroke={C.grid} />
                   <XAxis dataKey="zone" tick={{ fill: C.axis, fontSize: 10 }} tickLine={false} axisLine={false} interval={0} />
                   <YAxis tick={{ fill: C.axis, fontSize: 11 }} tickLine={false} axisLine={false} />
-                  <Tooltip content={<Tip unit=" vélos" labelFmt={(z) => `Paris ${z}`} />} cursor={{ fill: 'rgba(15,27,61,.04)' }} />
+                  <Tooltip content={<Tip unit=" vélos" labelFmt={(z) => `Clairval ${z}`} />} cursor={{ fill: 'rgba(15,27,61,.04)' }} />
                   <Bar dataKey="mechanical" name="Mécaniques" stackId="v" fill={C.s1} stroke="#fff" strokeWidth={1} />
                   <Bar dataKey="ebike" name="Électriques" stackId="v" fill={C.s2} stroke="#fff" strokeWidth={1} radius={[4, 4, 0, 0]} />
                 </BarChart>

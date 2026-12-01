@@ -19,9 +19,9 @@ const DEMO_PREFS = {
   default_mode: 'car',
   save_favorites: true,
   favorites: [
-    { name: 'Point de départ', label: '12 place Léon Blum, 75011 Paris', lat: 48.8584927, lon: 2.3795271, category: 'autre' },
-    { name: 'Fournisseur (exemple)', label: '52 rue Rambuteau, 75003 Paris', lat: 48.861602, lon: 2.352202, category: 'autre' },
-    { name: 'Intervention (exemple)', label: '18 rue Faidherbe, 75011 Paris', lat: 48.8515515, lon: 2.3839728, category: 'autre' },
+    { name: 'Domicile', label: '8 rue du Général Renault, Clairval', lat: 48.8612538, lon: 2.378449, category: 'autre' },
+    { name: 'École des enfants', label: 'École Keller, rue Keller, Clairval', lat: 48.8555, lon: 2.376, category: 'ecole' },
+    { name: 'Salle de sport', label: 'Salle de sport Nation, boulevard de Charonne, Clairval', lat: 48.848, lon: 2.395, category: 'sport' },
   ],
 };
 
